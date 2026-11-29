@@ -26,6 +26,7 @@ import openfl.text.TextFormat;
 import openfl.utils.AssetLibrary;
 import sys.FileSystem;
 import sys.io.File;
+import lime.system.System as LimeSystem;
 
 #if IMGUI_ENABLED
 import lime.tools.imgui.ImGuiFlags;
