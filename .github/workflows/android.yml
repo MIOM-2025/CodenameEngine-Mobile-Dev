@@ -35,10 +35,6 @@ jobs:
             export/release/android/obj/
             ~/.hxcpp/
       - run: |
-          # NOTE: keep this absolute. GITHUB_ENV values are not shell-expanded, so a
-          # literal "~" reaches hxcpp verbatim; some stages run through a shell that
-          # expands it and others (the final clang++ link) do not, which ends in
-          # "no such file or directory: '~/.hxcpp/.../*.a'".
           echo "HXCPP_COMPILE_CACHE=$HOME/.hxcpp" >> $GITHUB_ENV
       - name: Installing/Updating libraries
         run: |
@@ -75,6 +71,16 @@ jobs:
           haxelib run lime setup -alias -y -nocffi
           haxelib run lime rebuild hxcpp
           haxelib run lime build android -ONLY_ARM64 -final -DCOMPILE_EXPERIMENTAL -DHXCPP_OPTIMIZE_LINK
+      # The APK ships a stripped libApplicationMain.so, so a native crash only gives raw
+      # offsets. Keep the unstripped link output around to symbolicate them later.
+      - name: Uploading symbols (unstripped native lib)
+        uses: actions/upload-artifact@v4
+        with:
+          name: CE symbols
+          path: |
+            export/release/android/obj/**/*.so
+            export/release/android/bin/**/*.so
+          if-no-files-found: warn
       - name: Uploading artifact (entire build)
         uses: actions/upload-artifact@v4
         with:
