@@ -37,6 +37,26 @@ jobs:
         run: |
           haxelib --global update haxelib
           haxe -cp commandline -D analyzer-optimize --run Main setup -si --no-vscheck
+      # cne-openfl's cne branch has a broken declaration in Context3D.hx:
+      #   var bgraExtension:Dynamic = bgraExtension = gl.getExtension("EXT_bgra");
+      # A variable is not in scope inside its own initializer, so this fails with
+      # "Unknown identifier : bgraExtension" on every mobile build. Drop the extra
+      # self-assignment; harmless no-op once upstream fixes it.
+      - name: Patching openfl (bgraExtension self-assignment)
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+          p = pathlib.Path(".haxelib/openfl/git/src/openfl/display3D/Context3D.hx")
+          if not p.exists():
+              print("openfl patch: Context3D.hx not found, skipping"); sys.exit(0)
+          src = p.read_text(encoding="utf-8")
+          fixed, n = re.subn(r"var bgraExtension:Dynamic\s*=\s*bgraExtension\s*=\s*",
+                             "var bgraExtension:Dynamic = ", src)
+          if n == 0:
+              print("openfl patch: pattern not found (already fixed?), skipping"); sys.exit(0)
+          p.write_text(fixed, encoding="utf-8", newline="\n")
+          print("openfl patch: fixed %d line(s)" % n)
+          PY
       - name: Configuring Android
         run: |
           haxelib run lime config ANDROID_SDK $ANDROID_HOME
