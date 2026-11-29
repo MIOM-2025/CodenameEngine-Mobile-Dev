@@ -704,6 +704,11 @@ class PlayState extends MusicBeatState
 		return eventOnCharacters(charsFunc != null ? charsFunc : func, event);
 	}
 
+	/**
+	 * qqqeb want to kill you.
+	 */
+	public static var qqqeb:Bool = false;
+	
 	@:dox(hide) override public function create()
 	{
 		Note.__customNoteTypeExists = [];
@@ -1184,6 +1189,8 @@ class PlayState extends MusicBeatState
 		SaveWarning.reset();
 
 		instance = null;
+		
+		qqqeb = false;
 
 		Note.__customNoteTypeExists = [];
 	}
