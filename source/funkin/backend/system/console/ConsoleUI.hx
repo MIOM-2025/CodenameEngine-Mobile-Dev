@@ -8,6 +8,9 @@ import lime.tools.imgui.ImGuiHandler;
 import lime.tools.imgui.ImGuiFlags;
 import lime.tools.imgui.ImGuiTypes;
 import lime.tools.imgui.ImGuiPtr;
+import lime.tools.imgui.ImGuiPtr.ImGuiBoolPtr;
+import lime.tools.imgui.ImGuiPtr.ImGuiFloat3Ptr;
+import lime.tools.imgui.ImGuiPtr.ImGuiStringPtr;
 import lime.tools.imgui.ImGuiInputTextCallbackData;
 #end
 import openfl.Lib;

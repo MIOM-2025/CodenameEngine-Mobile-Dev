@@ -9,6 +9,11 @@ import funkin.backend.system.console.inspector.ConsoleInspector.InspectorObject;
 import lime.tools.imgui.ImGuiFlags;
 import lime.tools.imgui.ImGuiTypes;
 import lime.tools.imgui.ImGuiPtr;
+import lime.tools.imgui.ImGuiPtr.ImGuiBoolPtr;
+import lime.tools.imgui.ImGuiPtr.ImGuiFloatPtr;
+import lime.tools.imgui.ImGuiPtr.ImGuiFloat4Ptr;
+import lime.tools.imgui.ImGuiPtr.ImGuiIntPtr;
+import lime.tools.imgui.ImGuiPtr.ImGuiStringPtr;
 #end
 #if foxlite
 import foxlite.FoxScene;
