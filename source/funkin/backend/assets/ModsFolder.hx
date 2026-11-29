@@ -27,13 +27,17 @@ class ModsFolder {
 	 */
 	public static var currentModFolder:String = null;
 	/**
+	 * Path to the `assets` folder.
+	 */
+	public static var assetsPath:String = #if mobile StorageUtil.getStorageDirectory(true) + #end "assets/";
+	/**
 	 * Path to the `mods` folder.
 	 */
-	public static var modsPath:String = "./mods/";
+	public static var modsPath:String = #if mobile StorageUtil.getStorageDirectory(true) + #end "mods/";
 	/**
 	 * Path to the `addons` folder.
 	 */
-	public static var addonsPath:String = "./addons/";
+	public static var addonsPath:String = #if mobile StorageUtil.getStorageDirectory(true) + #end "addons/";
 
 	/**
 	 * If accessing a file as assets/data/global/LIB_mymod.hx should redirect to mymod:assets/data/global.hx
@@ -51,6 +55,9 @@ class ModsFolder {
 	 * Initializes `mods` folder.
 	 */
 	public static function init() {
+		if (!FileSystem.exists(assetsPath)) FileSystem.createDirectory(assetsPath);
+		if (!FileSystem.exists(modsPath)) FileSystem.createDirectory(modsPath);
+		if (!FileSystem.exists(addonsPath)) FileSystem.createDirectory(addonsPath);
 		if(!getModsList().contains(Options.lastLoadedMod)) {
 			if(Options.lastLoadedMod != null)
 				Logs.warn("Mod \"" + Options.lastLoadedMod + "\" not found in mods list, switching to base game!");
