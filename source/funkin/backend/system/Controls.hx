@@ -8,6 +8,10 @@ import flixel.input.actions.FlxActionSet;
 import flixel.input.gamepad.FlxGamepadInputID;
 import flixel.input.keyboard.FlxKey;
 
+#if TOUCH_CONTROLS
+import mobile.funkin.backend.system.input.MobileInputID;
+#end
+
 enum Control
 {
 	UP;
@@ -199,7 +203,52 @@ class Controls extends FlxActionSet
 	public var keyboardScheme:KeyboardScheme = None;
 
 	public static var instance:Controls;
-	
+
+	#if TOUCH_CONTROLS
+	/**
+	 * Reads the touch pad state of the currently running state/substate. The generated
+	 * key getters OR this into their keyboard/gamepad check, so one `Control` covers
+	 * keyboard, gamepad and on-screen buttons.
+	 *
+	 * Only live pads are consulted (`MusicBeatState.getState()` / `MusicBeatSubstate.instance`
+	 * null their pads on destroy), so a destroyed pad can never be dereferenced.
+	 */
+	function mobileControlsCheck(id:MobileInputID, state:mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates):Bool
+	{
+		final curState = funkin.backend.MusicBeatState.getState();
+		if (curState != null)
+		{
+			if (curState.touchPad != null && curState.touchPad.checkStatus(id, state))
+				return true;
+			if (curState.mobileControls != null && curState.mobileControls.instance.checkStatus(id, state))
+				return true;
+		}
+
+		final curSubstate = funkin.backend.MusicBeatSubstate.instance;
+		if (curSubstate != null)
+		{
+			if (curSubstate.touchPad != null && curSubstate.touchPad.checkStatus(id, state))
+				return true;
+			if (curSubstate.mobileControls != null && curSubstate.mobileControls.instance.checkStatus(id, state))
+				return true;
+		}
+
+		return false;
+	}
+
+	public function mobileControlsPressed(id:MobileInputID):Bool
+		return mobileControlsCheck(id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.PRESSED);
+
+	public function mobileControlsJustPressed(id:MobileInputID):Bool
+		return mobileControlsCheck(id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.JUST_PRESSED);
+
+	public function mobileControlsJustReleased(id:MobileInputID):Bool
+		return mobileControlsCheck(id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.JUST_RELEASED);
+
+	public function mobileControlsReleased(id:MobileInputID):Bool
+		return mobileControlsCheck(id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.RELEASED);
+	#end
+
 	public function new(name, scheme = None)
 	{
 		super(name);

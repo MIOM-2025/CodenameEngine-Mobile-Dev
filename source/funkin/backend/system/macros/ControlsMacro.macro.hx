@@ -178,84 +178,8 @@ class ControlsMacro
 		// for (field in fields)
 		// 	trace(new haxe.macro.Printer().printField(field));
 
-		// Helpers used by the generated getters. Nothing is generated on keyboard-only
-		// targets; on touch targets they read the live state/substate pads only, so a
-		// destroyed pad can never be dereferenced.
-		if (Context.defined("TOUCH_CONTROLS"))
-		{
-			// Shared lookup: ask the running state and the running substate, exactly like the
-			// hand-written version (state.touchPad / state.mobileControls / substate.* ),
-			// so both an in-game pad and a menu pad are honoured.
-			fields.push({
-				name: "mobileControlsCheck",
-				access: [APrivate],
-				kind: FFun({
-					ret: macro : Bool,
-					params: [],
-					expr: macro {
-						final curState = funkin.backend.MusicBeatState.getState();
-						final curSubstate = funkin.backend.MusicBeatSubstate.instance;
-						var hit:Bool = false;
-
-						if (curState != null)
-						{
-							if (curState.touchPad != null)
-								hit = curState.touchPad.checkStatus(id, state);
-
-							if (!hit && curState.mobileControls != null)
-								hit = curState.mobileControls.instance.checkStatus(id, state);
-						}
-
-						if (!hit && curSubstate != null)
-						{
-							if (curSubstate.touchPad != null)
-								hit = curSubstate.touchPad.checkStatus(id, state);
-
-							if (!hit && curSubstate.mobileControls != null)
-								hit = curSubstate.mobileControls.instance.checkStatus(id, state);
-						}
-
-						return hit;
-					},
-					args: [
-						{name: "id", type: macro : mobile.funkin.backend.system.input.MobileInputID},
-						{name: "state", type: macro : mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates}
-					]
-				}),
-				pos: Context.currentPos(),
-				doc: null,
-				meta: []
-			});
-
-			var touchHelper = function(helperName:String, body:Expr)
-			{
-				fields.push({
-					name: helperName,
-					access: [APublic],
-					kind: FFun({
-						ret: macro : Bool,
-						params: [],
-						expr: body,
-						args: [{
-							name: "id",
-							type: macro : mobile.funkin.backend.system.input.MobileInputID
-						}]
-					}),
-					pos: Context.currentPos(),
-					doc: null,
-					meta: []
-				});
-			};
-
-			touchHelper("mobileControlsPressed",
-				macro return mobileControlsCheck(id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.PRESSED));
-			touchHelper("mobileControlsJustPressed",
-				macro return mobileControlsCheck(id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.JUST_PRESSED));
-			touchHelper("mobileControlsJustReleased",
-				macro return mobileControlsCheck(id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.JUST_RELEASED));
-			touchHelper("mobileControlsReleased",
-				macro return mobileControlsCheck(id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.RELEASED));
-		}
+		// Touch lookups are NOT generated here: they live as normal methods in
+		// Controls.hx (#if TOUCH_CONTROLS), so the macro only emits a plain call.
 
 		_allControls = null;
 		_allInternalControls = null;
