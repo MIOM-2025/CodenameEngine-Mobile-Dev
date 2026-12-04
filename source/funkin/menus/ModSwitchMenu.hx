@@ -146,6 +146,9 @@ class ModSwitchMenu extends MusicBeatSubstate {
 		changeSelection(0, true);
 		if (addons.length > 0)
 			changeAddon(0, true);
+			
+		addTouchPad('UP_DOWN', 'A_B');
+		addTouchPadCamera();
 	}
 
 	public override function update(elapsed:Float) {

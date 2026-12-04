@@ -8,7 +8,7 @@ class AppearanceOptions extends TreeMenuScreen {
 	var lastFPSDebugMode:Int = 1; 
 
 	public function new() {
-		super('optionsTree.appearance-name', 'optionsTree.appearance-desc', 'AppearanceOptions.');
+		super('optionsTree.appearance-name', 'optionsTree.appearance-desc', 'AppearanceOptions.', ['LEFT_FULL', 'A_B']);
 
 		add(new ArrayOption(getNameID('framePacer'), getDescID('framePacer'),
 			[0, 1, 2, 3], [getID('framePacer-off'), getID('framePacer-adaptive'), getID('framePacer-followDisplay'), getID('framePacer-unlimited')],

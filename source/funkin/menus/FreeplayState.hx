@@ -208,6 +208,8 @@ class FreeplayState extends MusicBeatState
 		changeCoopMode(0, true);
 
 		interpColor = new FlxInterpolateColor(bg.color);
+		
+		addTouchPad('LEFT_FULL', 'A_B_X_Y');
 	}
 
 	#if PRELOAD_ALL
@@ -266,7 +268,7 @@ class FreeplayState extends MusicBeatState
 			if (FlxG.keys.justPressed.END) changeSelection(songs.length - 1 - curSelected);
 
 			changeDiff((controls.LEFT_P ? -1 : 0) + (controls.RIGHT_P ? 1 : 0));
-			changeCoopMode((controls.CHANGE_MODE ? 1 : 0)); // TODO: make this configurable
+			changeCoopMode(((#if TOUCH_CONTROLS touchPad.buttonX.justPressed || #end controls.CHANGE_MODE) ? 1 : 0)); // TODO: make this configurable
 			// putting it before so that its actually smooth
 
 			if (FlxG.mouse.justPressed && grpSongs != null) {
@@ -336,7 +338,7 @@ class FreeplayState extends MusicBeatState
 		}
 
 		#if sys
-		if (FlxG.keys.justPressed.EIGHT && Sys.args().contains("-livereload"))
+		if (#if TOUCH_CONTROLS touchPad.buttonY.justPressed || #end FlxG.keys.justPressed.EIGHT && Sys.args().contains("-livereload"))
 			convertChart();
 		#end
 

@@ -198,9 +198,12 @@ class Controls extends FlxActionSet
 	public var gamepadsAdded:Array<Int> = [];
 	public var keyboardScheme:KeyboardScheme = None;
 
+	public static var instance:Controls;
+	
 	public function new(name, scheme = None)
 	{
 		super(name);
+		instance = this;
 
 		macro_addKeysToActions();
 
@@ -210,6 +213,12 @@ class Controls extends FlxActionSet
 		setKeyboardScheme(scheme, false);
 	}
 
+	public var touchC(get, never):Bool;
+	
+	@:noCompletion
+	private function get_touchC():Bool
+		return #if TOUCH_CONTROLS Options.touchPadAlpha >= 0.1 #else false #end;
+	
 	public function getActionFromControl(control:Control):FlxAction return macro_getActionFromControl(control);
 
 	public function getKeyName(control:Control, idx:Int = 0):String

@@ -711,6 +711,8 @@ class PlayState extends MusicBeatState
 	
 	@:dox(hide) override public function create()
 	{
+		#if mobile lime.system.System.allowScreenTimeout = false; #end
+		
 		Note.__customNoteTypeExists = [];
 
 		// SCRIPTING & DATA INITIALIZATION
@@ -981,6 +983,15 @@ class PlayState extends MusicBeatState
 
 		startingSong = true;
 
+		#if TOUCH_CONTROLS
+		addMobileControls();
+		#if !android
+		addTouchPad('NONE', 'P');
+		addTouchPadCamera();
+		#end
+		mobileControls.instance.visible = false;
+		#end
+		
 		super.create();
 
 		for (s in introSprites) if (s != null) graphicCache.cache(Paths.image(s));
@@ -1081,6 +1092,9 @@ class PlayState extends MusicBeatState
 			if (gameAndCharsEvent("onStartCountdown", new CancellableEvent()).cancelled) return;
 		}
 
+		#if TOUCH_CONTROLS
+		if (mobileControls.instance != null) mobileControls.instance.visible = true;
+		#end
 		startedCountdown = true;
 		Conductor.songPosition = 0;
 		Conductor.songPosition -= Conductor.crochet * introLength - Conductor.songOffset;
@@ -1169,6 +1183,8 @@ class PlayState extends MusicBeatState
 		var notNull = stage != null;
 		if (notNull) PlayState.instance.gameAndCharsCall("onStageDestroy", [stage]);
 		scripts.call("destroy");
+		
+		#if mobile lime.system.System.allowScreenTimeout = Options.screenTimeOut; #end
 
 		for (g in __cachedGraphics) g.decrementUseCount();
 
@@ -1300,6 +1316,8 @@ class PlayState extends MusicBeatState
 		if (!postCreated)
 			MusicBeatState.skipTransIn = true;
 
+		#if mobile lime.system.System.allowScreenTimeout = Options.screenTimeOut; #end
+		
 		if (event.cancelled) return;
 
 		if (paused)
@@ -1322,6 +1340,9 @@ class PlayState extends MusicBeatState
 	override function closeSubState()
 	{
 		var event = gameAndCharsEvent("onSubstateClose", EventManager.get(StateEvent).recycle(subState));
+		
+		#if mobile lime.system.System.allowScreenTimeout = false; #end
+		
 		if (event.cancelled) return;
 
 		if (paused)
@@ -1577,7 +1598,7 @@ class PlayState extends MusicBeatState
 		while(events.length > 0 && events.last().time <= Conductor.songPosition)
 			executeEvent(events.pop());
 
-		if (controls.PAUSE && startedCountdown && canPause)
+		if ((#if android FlxG.android.justReleased.BACK || #end controls.PAUSE) && startedCountdown && canPause)
 			pauseGame();
 
 		if (generatedMusic)
@@ -2003,6 +2024,9 @@ class PlayState extends MusicBeatState
 		if (gameAndCharsEvent("onSongEnd", new CancellableEvent()).cancelled) return;
 		endingSong = true;
 		canPause = false;
+		#if TOUCH_CONTROLS
+		if (mobileControls.instance != null) mobileControls.instance.visible = false;
+		#end
 
 		for (strumLine in strumLines.members) strumLine.vocals.stop();
 		inst.stop();
@@ -2036,6 +2060,9 @@ class PlayState extends MusicBeatState
 	 * Immediately switches to the next song, or goes back to the Story/Freeplay menu.
 	 */
 	public function nextSong() {
+		#if TOUCH_CONTROLS
+		if (mobileControls.instance != null) mobileControls.instance.visible = false;
+		#end
 		if (isStoryMode) {
 			campaignScore += songScore;
 			campaignMisses += misses;

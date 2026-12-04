@@ -137,6 +137,8 @@ class StoryMenuState extends MusicBeatState {
 
 		DiscordUtil.call("onMenuLoaded", ["Story Menu"]);
 		CoolUtil.playMenuSong();
+		
+		addTouchPad('LEFT_FULL', 'A_B');
 	}
 
 	var __lastDifficultyTween:FlxTween;
@@ -157,7 +159,7 @@ class StoryMenuState extends MusicBeatState {
 			changeDifficulty((controls.LEFT_P ? -1 : 0) + (controls.RIGHT_P ? 1 : 0));
 			changeWeek((controls.UP_P ? -1 : 0) + (controls.DOWN_P ? 1 : 0) - FlxG.mouse.wheel);
 
-			if (FlxG.mouse.justPressed) {
+			/*if (FlxG.mouse.justPressed) {
 				if (leftArrow != null && leftArrow.exists && FlxG.mouse.overlaps(leftArrow)) {
 					leftArrow.animation.play('press');
 					changeDifficulty(-1);
@@ -172,7 +174,7 @@ class StoryMenuState extends MusicBeatState {
 				else if (weekSprites?.members[curWeek + 1] != null && FlxG.mouse.overlaps(weekSprites.members[curWeek + 1])) {
 					changeWeek(1);
 				}
-			}
+			}*/
 
 			if (controls.ACCEPT)
 				selectWeek();

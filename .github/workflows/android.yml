@@ -35,14 +35,6 @@ jobs:
       - name: Building the game
         run: |
           haxelib run lime build android -ONLY_ARM64 -final -DCOMPILE_EXPERIMENTAL
-      - name: Uploading symbols (unstripped native lib)
-        uses: actions/upload-artifact@v7
-        with:
-          name: CE symbols
-          path: |
-            export/release/android/obj/**/*.so
-            export/release/android/bin/**/*.so
-          if-no-files-found: warn
       - name: Uploading artifact (entire build)
         uses: actions/upload-artifact@v7
         with:
