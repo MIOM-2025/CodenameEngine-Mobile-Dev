@@ -8,10 +8,6 @@ import flixel.input.actions.FlxActionSet;
 import flixel.input.gamepad.FlxGamepadInputID;
 import flixel.input.keyboard.FlxKey;
 
-#if TOUCH_CONTROLS
-import mobile.funkin.backend.system.input.MobileInputID;
-#end
-
 enum Control
 {
 	UP;
@@ -203,84 +199,6 @@ class Controls extends FlxActionSet
 	public var keyboardScheme:KeyboardScheme = None;
 
 	public static var instance:Controls;
-
-	#if TOUCH_CONTROLS
-	/**
-	 * `MobileInputID` code mirrored by a `Control`, or -1 when that control has no
-	 * on-screen button (RESET, CHEAT, SWITCHMOD, DEV_* ...).
-	 *
-	 * `-1` instead of `Null<MobileInputID>` on purpose: `MobileInputID` is an abstract
-	 * over Int, so a null check on it would silently compare against 0 (`NOTE_LEFT`).
-	 */
-	static function touchControlID(control:Control):Int
-		return switch (control)
-		{
-			case UP: MobileInputID.UP;
-			case DOWN: MobileInputID.DOWN;
-			case LEFT: MobileInputID.LEFT;
-			case RIGHT: MobileInputID.RIGHT;
-			case NOTE_UP: MobileInputID.NOTE_UP;
-			case NOTE_DOWN: MobileInputID.NOTE_DOWN;
-			case NOTE_LEFT: MobileInputID.NOTE_LEFT;
-			case NOTE_RIGHT: MobileInputID.NOTE_RIGHT;
-			case ACCEPT: MobileInputID.A;
-			case BACK: MobileInputID.B;
-			case PAUSE: MobileInputID.P;
-			default: -1;
-		};
-
-	/**
-	 * Reads the touch pad state of the currently running state/substate.
-	 * Only live pads are consulted (`MusicBeatState.getState()` / `MusicBeatSubstate.instance`
-	 * null their pads on destroy), so a destroyed pad can never be dereferenced.
-	 */
-	function mobileControlsCheck(id:MobileInputID, state:mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates):Bool
-	{
-		final curState = funkin.backend.MusicBeatState.getState();
-		if (curState != null)
-		{
-			if (curState.touchPad != null && curState.touchPad.checkStatus(id, state))
-				return true;
-			if (curState.mobileControls != null && curState.mobileControls.instance.checkStatus(id, state))
-				return true;
-		}
-
-		final curSubstate = funkin.backend.MusicBeatSubstate.instance;
-		if (curSubstate != null)
-		{
-			if (curSubstate.touchPad != null && curSubstate.touchPad.checkStatus(id, state))
-				return true;
-			if (curSubstate.mobileControls != null && curSubstate.mobileControls.instance.checkStatus(id, state))
-				return true;
-		}
-
-		return false;
-	}
-
-	public function touchPressed(control:Control):Bool
-	{
-		final id = touchControlID(control);
-		return id >= 0 && mobileControlsCheck(cast id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.PRESSED);
-	}
-
-	public function touchJustPressed(control:Control):Bool
-	{
-		final id = touchControlID(control);
-		return id >= 0 && mobileControlsCheck(cast id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.JUST_PRESSED);
-	}
-
-	public function touchJustReleased(control:Control):Bool
-	{
-		final id = touchControlID(control);
-		return id >= 0 && mobileControlsCheck(cast id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.JUST_RELEASED);
-	}
-
-	public function touchReleased(control:Control):Bool
-	{
-		final id = touchControlID(control);
-		return id >= 0 && mobileControlsCheck(cast id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.RELEASED);
-	}
-	#end
 
 	public function new(name, scheme = None)
 	{
