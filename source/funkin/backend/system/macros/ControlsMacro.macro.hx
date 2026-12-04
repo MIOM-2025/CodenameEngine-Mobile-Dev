@@ -227,7 +227,7 @@ class ControlsMacro
 				meta: []
 			});
 
-			var touchHelper = function(helperName:String, stateConst:String)
+			var touchHelper = function(helperName:String, body:Expr)
 			{
 				fields.push({
 					name: helperName,
@@ -235,10 +235,7 @@ class ControlsMacro
 					kind: FFun({
 						ret: macro : Bool,
 						params: [],
-						expr: {
-							final statePath = ["mobile", "funkin", "backend", "system", "input", "MobileInputManager", "ButtonsStates", stateConst];
-							macro return mobileControlsCheck(id, $p{statePath});
-						},
+						expr: body,
 						args: [{
 							name: "id",
 							type: macro : mobile.funkin.backend.system.input.MobileInputID
@@ -250,10 +247,14 @@ class ControlsMacro
 				});
 			};
 
-			touchHelper("mobileControlsPressed", "PRESSED");
-			touchHelper("mobileControlsJustPressed", "JUST_PRESSED");
-			touchHelper("mobileControlsJustReleased", "JUST_RELEASED");
-			touchHelper("mobileControlsReleased", "RELEASED");
+			touchHelper("mobileControlsPressed",
+				macro return mobileControlsCheck(id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.PRESSED));
+			touchHelper("mobileControlsJustPressed",
+				macro return mobileControlsCheck(id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.JUST_PRESSED));
+			touchHelper("mobileControlsJustReleased",
+				macro return mobileControlsCheck(id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.JUST_RELEASED));
+			touchHelper("mobileControlsReleased",
+				macro return mobileControlsCheck(id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.RELEASED));
 		}
 
 		_allControls = null;
@@ -449,7 +450,9 @@ class ControlsMacro
 		if (Context.defined("TOUCH_CONTROLS") && stateName != null && _mobileIDMap != null && _mobileIDMap.exists(shortName))
 		{
 			final mobileID:String = _mobileIDMap.get(shortName);
-			final mobileIDExpr:Expr = macro $p{["mobile", "funkin", "backend", "system", "input", "MobileInputID", mobileID]};
+			// Parse the enum constant from a plain source string instead of assembling a
+			// dynamic path: the resulting AST is exactly what handwritten code produces.
+			final mobileIDExpr:Expr = Context.parse("mobile.funkin.backend.system.input.MobileInputID." + mobileID, Context.currentPos());
 
 			checkExpr = switch (stateName)
 			{

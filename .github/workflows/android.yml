@@ -35,6 +35,17 @@ jobs:
       - name: Building the game
         run: |
           haxelib run lime build android -ONLY_ARM64 -final -DCOMPILE_EXPERIMENTAL
+      # When a @:build macro returns a value haxe cannot decode it only reports
+      # "Expected Array<Field> but got ..." and keeps the failing path in this dump.
+      - name: Show haxe macro decoding dump
+        if: failure()
+        run: |
+          find . -maxdepth 3 -name decoding_error.txt 2>/dev/null | while read -r f; do
+            echo "--- $f ---"
+            head -c 8000 "$f" || true
+            echo
+          done
+          echo "--- end ---"
       - name: Uploading artifact (entire build)
         uses: actions/upload-artifact@v7
         with:
