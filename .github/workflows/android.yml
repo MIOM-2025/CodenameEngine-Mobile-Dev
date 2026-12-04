@@ -70,7 +70,11 @@ jobs:
         run: |
           haxelib run lime setup -alias -y -nocffi
           haxelib run lime rebuild hxcpp
-          haxelib run lime build android -ONLY_ARM64 -final -DCOMPILE_EXPERIMENTAL -DHXCPP_OPTIMIZE_LINK
+          # NOTE: no -DHXCPP_OPTIMIZE_LINK on purpose. cne-hxcpp turns that into a
+          # whole-program `-flto` build (toolchain/android-toolchain-clang.xml), which
+          # both erases the symbol table (native crashes only give raw offsets) and is
+          # known to be fragile with hxcpp's object layout / GC marking assumptions.
+          haxelib run lime build android -ONLY_ARM64 -final -DCOMPILE_EXPERIMENTAL
       # The APK ships a stripped libApplicationMain.so, so a native crash only gives raw
       # offsets. Keep the unstripped link output around to symbolicate them later.
       - name: Uploading symbols (unstripped native lib)
