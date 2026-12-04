@@ -5,7 +5,9 @@ import funkin.backend.system.Logs;
 import android.os.Build;
 import android.os.Build.VERSION;
 #end
+#if (windows || mac)
 import funkin.backend.utils.native.HiddenProcess;
+#end
 #if cpp
 import cpp.Float64;
 import cpp.UInt64;

@@ -106,6 +106,10 @@ class Main extends Sprite
 		#if !web
 		addChild(framerateSprite = new Framerate());
 		#if mobile
+		// MainState.create() runs while this assignment is still pending (FunkinGame's
+		// constructor creates the first state), so the scale has to be applied here too,
+		// otherwise the overlay stays at scale 1 until the first window resize.
+		framerateSprite.setScale();
 		FlxG.stage.window.onResize.add((w:Int, h:Int) -> framerateSprite.setScale());
 		#end
 		SystemInfo.init();

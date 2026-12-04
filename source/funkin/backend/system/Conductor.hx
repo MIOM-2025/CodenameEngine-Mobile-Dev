@@ -187,7 +187,10 @@ final class Conductor
 	/**
 	 * Array of all BPM changes that have been mapped.
 	 */
-	public static var bpmChangeMap:Array<BPMChangeEvent>;
+	// Must start empty instead of null: the getters compare `bpmChangeMap.length` and the
+	// framerate overlay reads Conductor.bpm every frame, including before any song (and
+	// while the crash/fallback screen is up), which would otherwise NRE on null.
+	public static var bpmChangeMap:Array<BPMChangeEvent> = [];
 
 	/**
 	 * Array of all events that have been rejected by the Conductor.
