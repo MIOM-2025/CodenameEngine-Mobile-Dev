@@ -155,7 +155,7 @@ class MainMenuState extends MusicBeatState
 			if (controls.ACCEPT)
 				selectItem();
 
-			if (FlxG.mouse.justPressed && menuItems != null) {
+			/*if (FlxG.mouse.justPressed && menuItems != null) {
 				for (index => sprite in menuItems.members) {
 					if (FlxG.mouse.overlaps(sprite)) {
 						if (curSelected != index) changeItem(index - curSelected);
@@ -163,7 +163,7 @@ class MainMenuState extends MusicBeatState
 						break;
 					}
 				}
-			}
+			}*/
 		}
 
 		super.update(elapsed);
@@ -176,6 +176,12 @@ class MainMenuState extends MusicBeatState
 		}
 	}
 
+	override function closeSubState() {
+		super.closeSubState();
+		removeTouchPad();
+		addTouchPad('UP_DOWN', 'A_B_M_E');
+	}
+	
 	public override function switchTo(nextState:FlxState):Bool {
 		try {
 			menuItems.forEach(function(spr:FlxSprite) {

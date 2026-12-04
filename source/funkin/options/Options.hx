@@ -9,6 +9,10 @@ import lime.tools.imgui.ImGuiFlags;
 import lime.tools.imgui.ImGuiIO;
 #end
 
+#if android
+import android.os.Build.VERSION as AndroidVersion;
+#end
+
 /**
  * The save data of the engine.
  * Mod save data is stored in `FlxG.save.data`.
@@ -81,7 +85,7 @@ class Options
 	 */
 	#if mobile
 	public static var screenTimeOut:Bool = false;
-	#if android public static var storageType:String = "EXTERNAL_DATA"; #end
+	#if android public static var storageType:String = (AndroidVersion.SDK_INT > 30) ? "EXTERNAL" : "EXTERNAL_DATA"; #end
 	#end
 	public static var extraHints:String = "NONE";
 	public static var hitboxPos:Bool = true;

@@ -271,7 +271,7 @@ class FreeplayState extends MusicBeatState
 			changeCoopMode(((#if TOUCH_CONTROLS touchPad.buttonX.justPressed || #end controls.CHANGE_MODE) ? 1 : 0)); // TODO: make this configurable
 			// putting it before so that its actually smooth
 
-			if (FlxG.mouse.justPressed && grpSongs != null) {
+			/*if (FlxG.mouse.justPressed && grpSongs != null) {
 				for (index => sprite in grpSongs.members) {
 					if (curSelected != index && FlxG.mouse.overlaps(sprite)) {
 						changeSelection(index - curSelected);
@@ -279,7 +279,7 @@ class FreeplayState extends MusicBeatState
 						break;
 					}
 				}
-			}
+			}*/
 
 			updateOptionsAlpha();
 		}
@@ -342,8 +342,8 @@ class FreeplayState extends MusicBeatState
 			convertChart();
 		#end
 
-		if ((controls.ACCEPT || (!selectedAnotherSong && FlxG.mouse.justPressed && grpSongs?.members[curSelected] != null
-			&& FlxG.mouse.overlaps(grpSongs.members[curSelected]))) #if PRELOAD_ALL && !dontPlaySongThisFrame #end)
+		if ((controls.ACCEPT /*|| (!selectedAnotherSong && FlxG.mouse.justPressed && grpSongs?.members[curSelected] != null
+			&& FlxG.mouse.overlaps(grpSongs.members[curSelected]))*/) #if PRELOAD_ALL && !dontPlaySongThisFrame #end)
 		{
 			select();
 		}
