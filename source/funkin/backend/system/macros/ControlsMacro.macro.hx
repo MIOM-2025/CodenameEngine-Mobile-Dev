@@ -20,30 +20,6 @@ class ControlsMacro
 	static var _keySet: Map<String, String> = null;
 	static var _internalMap: Map<String, String> = null;
 
-	/**
-	 * Control -> `MobileInputID` member, used to OR the on-screen touch state into the
-	 * generated getters. Controls that are not listed here (RESET, DEV_*, ...) simply have
-	 * no touch counterpart and keep their keyboard/gamepad-only behaviour.
-	 */
-	static var _mobileIDMap: Map<String, String> = null;
-
-	static function initMobileIDMap()
-	{
-		_mobileIDMap = [
-			"UP" => "UP",
-			"DOWN" => "DOWN",
-			"LEFT" => "LEFT",
-			"RIGHT" => "RIGHT",
-			"NOTE_UP" => "NOTE_UP",
-			"NOTE_DOWN" => "NOTE_DOWN",
-			"NOTE_LEFT" => "NOTE_LEFT",
-			"NOTE_RIGHT" => "NOTE_RIGHT",
-			"ACCEPT" => "A",
-			"BACK" => "B",
-			"PAUSE" => "P"
-		];
-	}
-
 	public static macro function build(): Array<Field>
 	{
 		var fields = Context.getBuildFields();
@@ -59,7 +35,6 @@ class ControlsMacro
 		_currentGamepadControls = [];
 		_keySet = [];
 		_internalMap = [];
-		initMobileIDMap();
 		for (field in fields.copy())
 		{
 			switch (field.kind)
@@ -188,7 +163,6 @@ class ControlsMacro
 		_currentGamepadControls = null;
 		_keySet = null;
 		_internalMap = null;
-		_mobileIDMap = null;
 
 		return fields;
 	}
@@ -368,26 +342,24 @@ class ControlsMacro
 		// inline function get_UI_UP(): Bool
 		//     return _uiUp.check(); or return Options.devMode && _uiUp.check(); depending if its dev mode
 		// Keyboard/gamepad check, optionally OR-ed with the on-screen button bound to the
-		// same control. Only generated when the target really has touch controls.
+		// same control. The touch lookup itself lives in Controls.hx (plain source methods),
+		// the macro only emits `touchPressed(Control.X)` - the same `Control.X` shape the
+		// control binding above already generates.
 		var checkExpr:Expr = macro $i{internalName}.check();
 
-		if (Context.defined("TOUCH_CONTROLS") && stateName != null && _mobileIDMap != null && _mobileIDMap.exists(shortName))
+		if (Context.defined("TOUCH_CONTROLS") && stateName != null)
 		{
-			final mobileID:String = _mobileIDMap.get(shortName);
-			// Parse the enum constant from a plain source string instead of assembling a
-			// dynamic path: the resulting AST is exactly what handwritten code produces.
-			final mobileIDExpr:Expr = Context.parse("mobile.funkin.backend.system.input.MobileInputID." + mobileID, Context.currentPos());
-
+			final controlExpr:Expr = macro Control.$shortName;
 			checkExpr = switch (stateName)
 			{
 				case "Pressed":
-					macro ($checkExpr || mobileControlsPressed($mobileIDExpr));
+					macro ($checkExpr || touchPressed($controlExpr));
 				case "JustPressed":
-					macro ($checkExpr || mobileControlsJustPressed($mobileIDExpr));
+					macro ($checkExpr || touchJustPressed($controlExpr));
 				case "Released":
-					macro ($checkExpr || mobileControlsReleased($mobileIDExpr));
+					macro ($checkExpr || touchReleased($controlExpr));
 				case "JustReleased":
-					macro ($checkExpr || mobileControlsJustReleased($mobileIDExpr));
+					macro ($checkExpr || touchJustReleased($controlExpr));
 				default:
 					checkExpr;
 			}

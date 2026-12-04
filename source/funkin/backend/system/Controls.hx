@@ -206,10 +206,31 @@ class Controls extends FlxActionSet
 
 	#if TOUCH_CONTROLS
 	/**
-	 * Reads the touch pad state of the currently running state/substate. The generated
-	 * key getters OR this into their keyboard/gamepad check, so one `Control` covers
-	 * keyboard, gamepad and on-screen buttons.
+	 * `MobileInputID` code mirrored by a `Control`, or -1 when that control has no
+	 * on-screen button (RESET, CHEAT, SWITCHMOD, DEV_* ...).
 	 *
+	 * `-1` instead of `Null<MobileInputID>` on purpose: `MobileInputID` is an abstract
+	 * over Int, so a null check on it would silently compare against 0 (`NOTE_LEFT`).
+	 */
+	static function touchControlID(control:Control):Int
+		return switch (control)
+		{
+			case UP: MobileInputID.UP;
+			case DOWN: MobileInputID.DOWN;
+			case LEFT: MobileInputID.LEFT;
+			case RIGHT: MobileInputID.RIGHT;
+			case NOTE_UP: MobileInputID.NOTE_UP;
+			case NOTE_DOWN: MobileInputID.NOTE_DOWN;
+			case NOTE_LEFT: MobileInputID.NOTE_LEFT;
+			case NOTE_RIGHT: MobileInputID.NOTE_RIGHT;
+			case ACCEPT: MobileInputID.A;
+			case BACK: MobileInputID.B;
+			case PAUSE: MobileInputID.P;
+			default: -1;
+		};
+
+	/**
+	 * Reads the touch pad state of the currently running state/substate.
 	 * Only live pads are consulted (`MusicBeatState.getState()` / `MusicBeatSubstate.instance`
 	 * null their pads on destroy), so a destroyed pad can never be dereferenced.
 	 */
@@ -236,17 +257,29 @@ class Controls extends FlxActionSet
 		return false;
 	}
 
-	public function mobileControlsPressed(id:MobileInputID):Bool
-		return mobileControlsCheck(id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.PRESSED);
+	public function touchPressed(control:Control):Bool
+	{
+		final id = touchControlID(control);
+		return id >= 0 && mobileControlsCheck(cast id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.PRESSED);
+	}
 
-	public function mobileControlsJustPressed(id:MobileInputID):Bool
-		return mobileControlsCheck(id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.JUST_PRESSED);
+	public function touchJustPressed(control:Control):Bool
+	{
+		final id = touchControlID(control);
+		return id >= 0 && mobileControlsCheck(cast id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.JUST_PRESSED);
+	}
 
-	public function mobileControlsJustReleased(id:MobileInputID):Bool
-		return mobileControlsCheck(id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.JUST_RELEASED);
+	public function touchJustReleased(control:Control):Bool
+	{
+		final id = touchControlID(control);
+		return id >= 0 && mobileControlsCheck(cast id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.JUST_RELEASED);
+	}
 
-	public function mobileControlsReleased(id:MobileInputID):Bool
-		return mobileControlsCheck(id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.RELEASED);
+	public function touchReleased(control:Control):Bool
+	{
+		final id = touchControlID(control);
+		return id >= 0 && mobileControlsCheck(cast id, mobile.funkin.backend.system.input.MobileInputManager.ButtonsStates.RELEASED);
+	}
 	#end
 
 	public function new(name, scheme = None)
