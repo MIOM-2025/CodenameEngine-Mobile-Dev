@@ -205,7 +205,7 @@ class Controls extends FlxActionSet
 	public var gamepadsAdded:Array<Int> = [];
 	public var keyboardScheme:KeyboardScheme = None;
 
-	public static var instance:Controls;
+	public static var instance:Null<Controls> = null;
 
 	public function new(name, scheme = None)
 	{
