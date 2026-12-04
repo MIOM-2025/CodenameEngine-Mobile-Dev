@@ -5,6 +5,9 @@ import flixel.util.typeLimit.OneOfThree;
 import funkin.editors.ui.UIState;
 import funkin.options.categories.*;
 import funkin.options.type.*;
+#if TOUCH_CONTROLS
+import mobile.funkin.backend.system.MobileControlSelectSubState;
+#end
 
 typedef OptionCategory = {
 	var name:String;
@@ -121,6 +124,7 @@ class OptionsMenu extends TreeMenu {
 	public override function update(elapsed:Float) {
 		super.update(elapsed);
 		
+		#if TOUCH_CONTROLS
 		if (MusicBeatState.getState().touchPad.buttonC.justPressed || FlxG.keys.justPressed.CONTROL && controls.touchC)
 		{
 			openSubState(new MobileControlSelectSubState());
@@ -128,11 +132,14 @@ class OptionsMenu extends TreeMenu {
 			persistentDraw = true;
 			touchPad.visible = false;
 		}
+		#end
 	}
 	
 	public override function closeSubState() 
 	{
+		#if TOUCH_CONTROLS
 		touchPad.visible = true;
+		#end
 		super.closeSubState();
 	}
 	
