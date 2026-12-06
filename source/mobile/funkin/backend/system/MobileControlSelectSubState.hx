@@ -589,13 +589,17 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (leftObj == null)
 			leftObj = [sizeBg, minusBg, plusBg, sizeLabel, minusTxt, plusTxt];
 
+		var i:Int = 0;
 		for (o in leftObj)
 		{
-			if (o == null) continue;
-			if (leftBase.get(o.hashCode()) == null) leftBase.set(o.hashCode(), o.x);
-			var base:Float = leftBase.get(o.hashCode());
-			FlxTween.cancelTweensOf(o);
-			FlxTween.tween(o, {x: base + off}, 0.30, {ease: FlxEase.quartOut});
+			if (o != null)
+			{
+				if (!leftBase.exists(i)) leftBase.set(i, o.x);
+				var base:Float = leftBase.get(i);
+				FlxTween.cancelTweensOf(o);
+				FlxTween.tween(o, {x: base + off}, 0.30, {ease: FlxEase.quartOut});
+			}
+			i++;
 		}
 	}
 
@@ -607,13 +611,17 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (rightObj == null)
 			rightObj = [screenBg, screenLabel, screenValue];
 
+		var i:Int = 0;
 		for (o in rightObj)
 		{
-			if (o == null) continue;
-			if (rightBase.get(o.hashCode()) == null) rightBase.set(o.hashCode(), o.x);
-			var base:Float = rightBase.get(o.hashCode());
-			FlxTween.cancelTweensOf(o);
-			FlxTween.tween(o, {x: base + off}, 0.30, {ease: FlxEase.quartOut});
+			if (o != null)
+			{
+				if (!rightBase.exists(i)) rightBase.set(i, o.x);
+				var base:Float = rightBase.get(i);
+				FlxTween.cancelTweensOf(o);
+				FlxTween.tween(o, {x: base + off}, 0.30, {ease: FlxEase.quartOut});
+			}
+			i++;
 		}
 	}
 
