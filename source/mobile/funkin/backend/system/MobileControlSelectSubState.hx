@@ -56,7 +56,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var titleA:FlxText;
 	var titleB:FlxText;
 	var backBg:FlxSprite;
-	var backBtn:FlxSprite;
+	var backText:FlxText;
 	var arrowL:FlxSprite;
 	var arrowR:FlxSprite;
 	var arrowLTxt:FlxText;
@@ -166,23 +166,19 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		titleB.cameras = [ui];
 		add(titleB);
 
-		// 右上角返回
+		// 右上角返回：长条 + 文字 "‹ BACK"
 		var bs:Int = 46;
-		backBg = MobileUIStyle.roundRectSprite(bs, bs, 11, C_BTN);
-		backBg.setPosition(W - bs - Std.int(W * 0.024), Std.int(H * 0.045));
+		var bw:Int = 118;
+		backBg = MobileUIStyle.roundRectSprite(bw, bs, 11, C_BTN);
+		backBg.setPosition(W - bw - Std.int(W * 0.024), Std.int(H * 0.045));
 		backBg.cameras = [ui];
 		add(backBg);
 
-		backBtn = new FlxSprite();
-		backBtn.frames = Paths.getFrames('mobile/backButton');
-		backBtn.animation.addByPrefix('idle', 'back', 24, false);
-		backBtn.animation.play('idle');
-		var bs2:Float = 30 / backBtn.frameWidth;
-		backBtn.scale.set(bs2, bs2);
-		backBtn.updateHitbox();
-		backBtn.setPosition(backBg.x + (bs - backBtn.width) * 0.5, backBg.y + (bs - backBtn.height) * 0.5);
-		backBtn.cameras = [ui];
-		add(backBtn);
+		backText = new FlxText(0, 0, bw, '\u2039 BACK', 15);
+		backText.setFormat(font, 15, C_MUTED, FlxTextAlign.CENTER);
+		backText.setPosition(backBg.x, backBg.y + (bs - 20) * 0.5);
+		backText.cameras = [ui];
+		add(backText);
 
 		// 选项条
 		var midX:Float = W * 0.5;
@@ -217,49 +213,49 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		add(selHalo);
 
 		// 底部：SIZE 面板
-		sizeBg = MobileUIStyle.roundRectSprite(196, 44, 12, C_PANEL);
-		sizeBg.setPosition(W * 0.024, H - 76);
+		sizeBg = MobileUIStyle.roundRectSprite(258, 58, 14, C_PANEL);
+		sizeBg.setPosition(W * 0.024, H - 92);
 		sizeBg.cameras = [ui];
 		add(sizeBg);
 
-		sizeLabel = new FlxText(0, 0, 120, 'SIZE 100%', 15);
-		sizeLabel.setFormat(font, 15, C_TEXT, FlxTextAlign.CENTER);
-		sizeLabel.setPosition(sizeBg.x + 46, sizeBg.y + 13);
+		sizeLabel = new FlxText(0, 0, 150, 'SIZE 100%', 18);
+		sizeLabel.setFormat(font, 18, C_TEXT, FlxTextAlign.CENTER);
+		sizeLabel.setPosition(sizeBg.x + 54, sizeBg.y + 17);
 		sizeLabel.cameras = [ui];
 		add(sizeLabel);
 
-		minusBg = MobileUIStyle.roundRectSprite(30, 30, 9, C_BTN);
-		minusBg.setPosition(sizeBg.x + 6, sizeBg.y + 7);
+		minusBg = MobileUIStyle.roundRectSprite(42, 42, 12, C_BTN);
+		minusBg.setPosition(sizeBg.x + 8, sizeBg.y + 8);
 		minusBg.cameras = [ui];
 		add(minusBg);
-		minusTxt = makeArrowGlyph(minusBg.x, minusBg.y, 30, '\u2212');
+		minusTxt = makeArrowGlyph(minusBg.x, minusBg.y, 42, '\u2212');
 
-		plusBg = MobileUIStyle.roundRectSprite(30, 30, 9, C_BTN);
-		plusBg.setPosition(sizeBg.x + 196 - 36, sizeBg.y + 7);
+		plusBg = MobileUIStyle.roundRectSprite(42, 42, 12, C_BTN);
+		plusBg.setPosition(sizeBg.x + 258 - 50, sizeBg.y + 8);
 		plusBg.cameras = [ui];
 		add(plusBg);
-		plusTxt = makeArrowGlyph(plusBg.x, plusBg.y, 30, '+');
+		plusTxt = makeArrowGlyph(plusBg.x, plusBg.y, 42, '+');
 
 		// 底部：SCREEN 面板
-		screenBg = MobileUIStyle.roundRectSprite(150, 40, 12, C_PANEL);
-		screenBg.setPosition(W - 150 - W * 0.024, H - 72);
+		screenBg = MobileUIStyle.roundRectSprite(196, 58, 14, C_PANEL);
+		screenBg.setPosition(W - 196 - W * 0.024, H - 92);
 		screenBg.cameras = [ui];
 		add(screenBg);
 
-		screenLabel = new FlxText(0, 0, 80, 'SCREEN', 11);
-		screenLabel.setFormat(font, 11, C_MUTED, FlxTextAlign.LEFT);
-		screenLabel.setPosition(screenBg.x + 14, screenBg.y + 7);
+		screenLabel = new FlxText(0, 0, 160, 'SCREEN', 13);
+		screenLabel.setFormat(font, 13, C_MUTED, FlxTextAlign.LEFT);
+		screenLabel.setPosition(screenBg.x + 18, screenBg.y + 9);
 		screenLabel.cameras = [ui];
 		add(screenLabel);
 
-		screenValue = new FlxText(0, 0, 130, '16:9', 14);
-		screenValue.setFormat(font, 14, C_CYAN, FlxTextAlign.LEFT);
-		screenValue.setPosition(screenBg.x + 14, screenBg.y + 20);
+		screenValue = new FlxText(0, 0, 160, '16:9', 18);
+		screenValue.setFormat(font, 18, C_CYAN, FlxTextAlign.LEFT);
+		screenValue.setPosition(screenBg.x + 18, screenBg.y + 27);
 		screenValue.cameras = [ui];
 		add(screenValue);
 
 		// 底部提示
-		hint = new FlxText(0, H - 30, W, 'DRAG TO MOVE  ·  TAP TO SELECT  ·  +/- SIZE  ·  SCREEN MODE', 11);
+		hint = new FlxText(0, H - 26, W, 'DRAG TO MOVE  ·  TAP TO SELECT  ·  +/- SIZE  ·  SCREEN MODE', 11);
 		hint.setFormat(font, 11, 0xFF41506B, FlxTextAlign.CENTER);
 		hint.cameras = [ui];
 		add(hint);
