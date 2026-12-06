@@ -31,7 +31,12 @@ class MobileOptions extends TreeMenuScreen
 		// 手机控制：进入触控布局编辑器（原 C 键直接打开的那个界面）
 		add(new TextOption(getNameID('mobileControls'), getDescID('mobileControls'), ' >', () ->
 		{
-			MusicBeatState.getState().openSubState(new mobile.funkin.backend.system.MobileControlSelectSubState());
+			final state = MusicBeatState.getState();
+			// 打开编辑器前先把游戏内的触摸板收起来，避免"背景还能拖、返回键还能点"的穿透
+			if (state.touchPad != null) state.touchPad.visible = false;
+			state.openSubState(new mobile.funkin.backend.system.MobileControlSelectSubState());
+			state.persistentUpdate = false;
+			state.persistentDraw = true;
 		}));
 		//add(new ArrayOption(getNameID('extraHints'), getDescID('extraHints'), ['NONE', 'SINGLE', 'DOUBLE'], ["None", "Single", "Double"], 'extraHints'));
 		add(new NumOption(getNameID('hitboxAlpha'), getDescID('hitboxAlpha'), 0, 100, 5, "hitboxAlpha"));
