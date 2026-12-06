@@ -1,5 +1,7 @@
 package funkin.menus;
 
+import funkin.mobile.MobileButton;
+
 import flixel.FlxState;
 import flixel.effects.FlxFlicker;
 import flixel.tweens.FlxTween;
@@ -28,6 +30,10 @@ class MainMenuState extends MusicBeatState
 	var devModeWarning:FunkinText;
 
 	public var canAccessDebugMenus:Bool = !Flags.DISABLE_EDITORS;
+
+	// v1.1.0 移植：主界面三个移动端按钮
+	var modsButton:MobileButton;
+	var editorButton:MobileButton;
 
 	override function create()
 	{
@@ -86,6 +92,20 @@ class MainMenuState extends MusicBeatState
 		versionText.scrollFactor.set();
 		add(versionText);
 
+		#if mobile
+		var mobileBtnCam:FlxCamera = new FlxCamera();
+		mobileBtnCam.bgColor.alpha = 0;
+		FlxG.cameras.add(mobileBtnCam, false);
+
+		if (canAccessDebugMenus)
+			add(editorButton = MobileButton.createEditor(mobileBtnCam));
+
+		#if MOD_SUPPORT
+		add(modsButton = MobileButton.createMods(mobileBtnCam));
+		if (versionText != null) versionText.x = modsButton.x + modsButton.width + 10;
+		#end
+		#end
+
 		changeItem();
 		
 		addTouchPad('UP_DOWN', 'A_B_M_E');
@@ -108,6 +128,23 @@ class MainMenuState extends MusicBeatState
 
 		if (!selectedSomethin)
 		{
+			#if mobile
+			if (editorButton != null && editorButton.justPressed && canAccessDebugMenus)
+			{
+				persistentUpdate = false;
+				persistentDraw = true;
+				openSubState(new funkin.editors.EditorPicker());
+			}
+			#if MOD_SUPPORT
+			if (modsButton != null && modsButton.justPressed)
+			{
+				openSubState(new ModSwitchMenu());
+				persistentUpdate = false;
+				persistentDraw = true;
+			}
+			#end
+			#end
+
 			if (canAccessDebugMenus) {
 				if (controls.DEV_ACCESS #if TOUCH_CONTROLS || touchPad.buttonE.justPressed #end) {
 					persistentUpdate = false;

@@ -5,6 +5,9 @@ import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 import flixel.math.FlxPoint;
 import funkin.backend.system.framerate.Framerate;
+#if TOUCH_CONTROLS
+import mobile.funkin.backend.utils.OptionTouch;
+#end
 import funkin.backend.assets.ModsFolder;
 import funkin.backend.FunkinText;
 import haxe.io.Path;
@@ -33,6 +36,11 @@ class ModSwitchMenu extends MusicBeatSubstate {
 
 	var subCam:FlxCamera;
 
+	#if TOUCH_CONTROLS
+	var backBtn:FlxSprite;
+	var backHeld:Bool = false;
+	#end
+
 	var checkOffsets:Map<String, FlxPoint> = [
 		"unchecked" => FlxPoint.get(0, -70),
 		"checked" => FlxPoint.get(23, -32),
@@ -42,6 +50,10 @@ class ModSwitchMenu extends MusicBeatSubstate {
 
 	public override function create() {
 		super.create();
+
+		#if TOUCH_CONTROLS
+		OptionTouch.init();
+		#end
 
 		disableConf = [
 			"Common" => [
@@ -151,6 +163,46 @@ class ModSwitchMenu extends MusicBeatSubstate {
 		addTouchPadCamera();
 	}
 
+	#if TOUCH_CONTROLS
+	/** 右上角返回键（和设置界面同款） */
+	function createTouchBackButton():Void
+	{
+		backBtn = new FlxSprite(0, 0);
+		backBtn.frames = Paths.getFrames('mobile/backButton');
+		backBtn.animation.addByIndices('idle', 'back', [0], "", 24, false);
+		backBtn.animation.play('idle');
+		backBtn.scale.set(0.45, 0.45);
+		backBtn.antialiasing = true;
+		backBtn.updateHitbox();
+		backBtn.scrollFactor.set(0, 0);
+		backBtn.x = FlxG.width - backBtn.width - 8;
+		backBtn.y = 6;
+		backBtn.cameras = [subCam];
+		add(backBtn);
+	}
+
+	function updateTouchBackButton():Void
+	{
+		if (backBtn == null || !backBtn.exists) return;
+
+		if (!backHeld && OptionTouch.pressingOn(backBtn, subCam))
+		{
+			backHeld = true;
+			FlxTween.cancelTweensOf(backBtn.scale);
+			FlxTween.tween(backBtn.scale, {x: 0.36, y: 0.36}, 0.08, {ease: FlxEase.quadOut});
+		}
+
+		var fire:Bool = OptionTouch.releasedOn(backBtn, subCam);
+		if (backHeld && (fire || !OptionTouch.anyPressed))
+		{
+			backHeld = false;
+			FlxTween.cancelTweensOf(backBtn.scale);
+			FlxTween.tween(backBtn.scale, {x: 0.45, y: 0.45}, 0.12, {ease: FlxEase.quadOut});
+			if (fire) close();
+		}
+	}
+	#end
+
 	public override function update(elapsed:Float) {
 		super.update(elapsed);
 		timer += elapsed;
@@ -164,6 +216,14 @@ class ModSwitchMenu extends MusicBeatSubstate {
 		Framerate.offset.y = CoolUtil.fpsLerp(Framerate.offset.y, targetFramerateY, 0.35);
 
 		var scrollChange = (controls.DOWN_P ? 1 : 0) + (controls.UP_P ? -1 : 0) - FlxG.mouse.wheel;
+
+		#if TOUCH_CONTROLS
+		// 与设置界面一致：上下滑滚动、右上角返回键
+		if (backBtn == null) createTouchBackButton();
+		if (OptionTouch.swipeUp) scrollChange -= 1;
+		if (OptionTouch.swipeDown) scrollChange += 1;
+		updateTouchBackButton();
+		#end
 		(inAddons ? addonControls : regularControls)(scrollChange);
 
 		for (i => check in addonChecks.members) {
