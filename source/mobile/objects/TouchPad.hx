@@ -103,8 +103,7 @@ class TouchPad extends MobileInputManager implements IMobileControls
 		curActionMode = Action;
 		
 		if (funkin.game.PlayState.qqqeb)
-			// 用设计坐标，createButton 内部会统一换算到实际屏幕
-			if (MobileData.mode != 3) add(buttonExtra = createButton((DPad == 'LEFT_FULL') ? 1149 : 0, MobileData.DESIGN_HEIGHT - 137, 's', 0xFF0066FF));
+			if (MobileData.mode != 3) add(buttonExtra = createButton((DPad == 'LEFT_FULL') ? 1149 : 0, FlxG.height - 137, 's', 0xFF0066FF));
 		
 		alpha = (Options.touchPadAlpha / 100);
 		scrollFactor.set();
@@ -125,7 +124,7 @@ class TouchPad extends MobileInputManager implements IMobileControls
             var field = Reflect.field(this, button);
             if (button.toLowerCase().contains('extra') && Std.isOfType(field, TouchButton))
             {
-                MobileData.save.data.extraData[int] = {x: MobileData.screenToDesignX(field.x), y: MobileData.screenToDesignY(field.y), scale: field.scale.x / getDefaultButtonScale()};
+                MobileData.save.data.extraData[int] = {x: field.x, y: field.y, scale: field.scale.x / getDefaultButtonScale()};
                 ++int;
             }
         }
@@ -146,7 +145,7 @@ class TouchPad extends MobileInputManager implements IMobileControls
 
 	private function createButton(X:Float, Y:Float, Graphic:String, ?Color:FlxColor = 0xFFFFFF, ?IDs:Array<MobileInputID>):TouchButton
 	{
-		var button = new TouchButton(MobileData.designToScreenX(X), MobileData.designToScreenY(Y), IDs);
+		var button = new TouchButton(X, Y, IDs);
 		var buttonLabelGraphicPath:String = "";
 		#if MOD_SUPPORT
 		final moddyFolder:String = (ModsFolder.currentModFolder != null

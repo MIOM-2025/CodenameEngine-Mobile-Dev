@@ -78,8 +78,8 @@ class MobileData
         {
             if (save.data.buttons[tempCount] != null)
             {
-                buttons.x = designToScreenX(save.data.buttons[tempCount].x);
-                buttons.y = designToScreenY(save.data.buttons[tempCount].y);
+                buttons.x = save.data.buttons[tempCount].x;
+                buttons.y = save.data.buttons[tempCount].y;
                 // 兼容旧存档：没有 scale 字段时保持模板默认值
                 if (save.data.buttons[tempCount].scale != null)
                 {

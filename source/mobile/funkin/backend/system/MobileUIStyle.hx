@@ -59,6 +59,7 @@ class MobileUIStyle
 	{
 		var s = new FlxSprite();
 		s.loadGraphic(roundRect(width, height, radius, color));
+		s.antialiasing = true;
 		return s;
 	}
 
@@ -83,6 +84,7 @@ class MobileUIStyle
 
 		var s = new FlxSprite();
 		s.loadGraphic(bmp);
+		s.antialiasing = true;
 		return s;
 	}
 
@@ -109,6 +111,7 @@ class MobileUIStyle
 
 		var s = new FlxSprite();
 		s.loadGraphic(bmp);
+		s.antialiasing = true;
 		return s;
 	}
 }

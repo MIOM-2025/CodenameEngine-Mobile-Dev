@@ -58,6 +58,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var titleB:FlxText;
 	var backBg:FlxSprite;
 	var backText:FlxText;
+	var resetBg:FlxSprite;
+	var resetTxt:FlxText;
+	var saveBg:FlxSprite;
+	var saveTxt:FlxText;
 	var arrowL:FlxSprite;
 	var arrowR:FlxSprite;
 	var arrowLTxt:FlxText;
@@ -76,6 +80,11 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var hint:FlxText;
 
 	// ===== 被面板遮挡时的半透明轮廓提示 =====
+	var leftObj:Array<FlxSprite>;
+	var rightObj:Array<FlxSprite>;
+	var leftBase:Map<Int, Float> = new Map();
+	var rightBase:Map<Int, Float> = new Map();
+
 	var ghostLayer:FlxTypedGroup<FlxSprite>;
 	var ghosts:Array<FlxSprite> = [];
 
@@ -152,7 +161,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	{
 		var W:Float = FlxG.width;
 		var H:Float = FlxG.height;
-		var font:String = Paths.font('MPLUS1Code-Regular.ttf');
+		var font:String = Paths.font('Roboto-Regular.ttf');
 
 		// 顶部条
 		topBar = new FlxSprite(0, 0).makeGraphic(Std.int(W), Std.int(H * 0.16), C_PANEL);
@@ -184,6 +193,29 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		backText.setPosition(backBg.x, backBg.y + (bs - 20) * 0.5);
 		backText.cameras = [ui];
 		add(backText);
+
+		// 重置 / 保存
+		resetBg = MobileUIStyle.roundRectSprite(bs, bs, 11, C_BTN);
+		resetBg.setPosition(backBg.x - bs - 10, backBg.y);
+		resetBg.cameras = [ui];
+		add(resetBg);
+
+		resetTxt = new FlxText(0, 0, bs, '\u21BA', 20);
+		resetTxt.setFormat(font, 20, C_MUTED, FlxTextAlign.CENTER);
+		resetTxt.setPosition(resetBg.x, resetBg.y + 11);
+		resetTxt.cameras = [ui];
+		add(resetTxt);
+
+		saveBg = MobileUIStyle.roundRectSprite(bs, bs, 11, C_BTN);
+		saveBg.setPosition(resetBg.x - bs - 10, backBg.y);
+		saveBg.cameras = [ui];
+		add(saveBg);
+
+		saveTxt = new FlxText(0, 0, bs, '\u2713', 20);
+		saveTxt.setFormat(font, 20, C_MUTED, FlxTextAlign.CENTER);
+		saveTxt.setPosition(saveBg.x, saveBg.y + 11);
+		saveTxt.cameras = [ui];
+		add(saveTxt);
 
 		// 选项条
 		var midX:Float = W * 0.5;
@@ -269,6 +301,17 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		ghostLayer = new FlxTypedGroup<FlxSprite>();
 		ghostLayer.cameras = [ui];
 		add(ghostLayer);
+
+		// 统一开启抗锯齿（文字和圆角边缘不再毛糙）
+		var aaList:Array<Dynamic> = [topBar, titleA, titleB, backBg, backText, arrowL, arrowR, arrowLTxt, arrowRTxt,
+			itemText, sizeBg, sizeLabel, minusBg, plusBg, minusTxt, plusTxt,
+			screenBg, screenLabel, screenValue, hint, selHalo, resetBg, resetTxt, saveBg, saveTxt];
+		for (d in dots) aaList.push(d);
+		for (o in aaList)
+		{
+			if (o == null) continue;
+			Reflect.setProperty(o, 'antialiasing', true);
+		}
 	}
 
 	function makeArrowBtn(x:Float, y:Float, sz:Int):FlxSprite
@@ -283,7 +326,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	function makeArrowGlyph(x:Float, y:Float, sz:Int, ch:String):FlxText
 	{
 		var t = new FlxText(0, 0, sz, ch, 20);
-		t.setFormat(Paths.font('MPLUS1Code-Regular.ttf'), 20, C_MUTED, FlxTextAlign.CENTER);
+		t.setFormat(Paths.font('Roboto-Regular.ttf'), 20, C_MUTED, FlxTextAlign.CENTER);
 		t.setPosition(x, y + (sz - 26) * 0.5);
 		t.cameras = [ui];
 		add(t);
@@ -374,6 +417,16 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			exitAndSave();
 			return;
 		}
+		if (tapped && TouchUtil.overlaps(saveBg, ui))
+		{
+			exitAndSave();
+			return;
+		}
+		if (tapped && TouchUtil.overlaps(resetBg, ui))
+		{
+			resetLayout();
+			return;
+		}
 		if (tapped && TouchUtil.overlaps(arrowL, ui)) changeOption(-1);
 		if (tapped && TouchUtil.overlaps(arrowR, ui)) changeOption(1);
 		if (tapped && TouchUtil.overlaps(screenBg, ui)) cycleScreenMode();
@@ -430,7 +483,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (holdingUI && TouchUtil.pressed)
 		{
 			holdTime += elapsed;
-			if (holdTime >= 0.8)
+			if (holdTime >= 0.5)
 			{
 				var b = pickButtonAtPoint(holdX, holdY);
 				if (b != null)
@@ -511,19 +564,50 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		}
 	}
 
-	/** 底栏整体让开/收回（固定位移，状态变化才触发，避免累积） */
+	/**
+	 * 左下（SIZE）往左移出、右下（SCREEN）往右移出，两者互不影响，
+	 * 松手各自用同样的先快后慢曲线回来。
+	 */
 	function tuckPanels(tuck:Bool):Void
 	{
 		if (!MODERN_UI || sizeBg == null) return;
+		tuckLeft(tuck);
+		tuckRight(tuck);
+	}
 
-		var off:Float = FlxG.height * 0.22;
-		var list:Array<Dynamic> = [sizeBg, minusBg, plusBg, screenBg, sizeLabel, minusTxt, plusTxt, screenLabel, screenValue, hint];
+	function tuckLeft(tuck:Bool):Void
+	{
+		if (sizeBg == null) return;
+		var off:Float = tuck ? -(sizeBg.width + 40) : 0;
 
-		for (o in list)
+		if (leftObj == null)
+			leftObj = [sizeBg, minusBg, plusBg, sizeLabel, minusTxt, plusTxt];
+
+		for (o in leftObj)
 		{
 			if (o == null) continue;
+			if (leftBase.get(o.hashCode()) == null) leftBase.set(o.hashCode(), o.x);
+			var base:Float = leftBase.get(o.hashCode());
 			FlxTween.cancelTweensOf(o);
-			FlxTween.tween(o, {y: o.y + (tuck ? off : -off)}, 0.30, {ease: FlxEase.quartOut});
+			FlxTween.tween(o, {x: base + off}, 0.30, {ease: FlxEase.quartOut});
+		}
+	}
+
+	function tuckRight(tuck:Bool):Void
+	{
+		if (screenBg == null) return;
+		var off:Float = tuck ? (FlxG.width - screenBg.x + 40) : 0;
+
+		if (rightObj == null)
+			rightObj = [screenBg, screenLabel, screenValue];
+
+		for (o in rightObj)
+		{
+			if (o == null) continue;
+			if (rightBase.get(o.hashCode()) == null) rightBase.set(o.hashCode(), o.x);
+			var base:Float = rightBase.get(o.hashCode());
+			FlxTween.cancelTweensOf(o);
+			FlxTween.tween(o, {x: base + off}, 0.30, {ease: FlxEase.quartOut});
 		}
 	}
 
@@ -558,6 +642,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			{
 				g = MobileUIStyle.ring(64, 3, C_CYAN);
 				g.blend = BlendMode.ADD;
+				g.antialiasing = true;
 				ghostLayer.add(g);
 				ghosts.push(g);
 			}
@@ -721,6 +806,17 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (screenValue != null)
 			screenValue.text = ['WINDOW', '16:9', 'FULLSCREEN'][MobileData.screenMode];
 		FlxG.sound.play(Paths.sound('menu/scroll'));
+	}
+
+	/** 重置当前触控布局到模板默认位置与大小 */
+	function resetLayout():Void
+	{
+		FlxG.sound.play(Paths.sound('menu/cancel'));
+		changeOption(0);
+		MobileData.save.data.buttons = null;
+		MobileData.save.flush();
+		sizedButton = null;
+		refreshSizeLabel();
 	}
 
 	// ---------------------------------------------------------------- 退出
