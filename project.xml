@@ -123,7 +123,8 @@
 	<!-- ____________________________ Window Settings ___________________________ -->
 
 	<window hardware="true" color-depth="32" background="" fps="0" orientation="landscape"/>
-	<window unless="desktop" width="0" height="0" vsync="true" fullscreen="true"/>
+	<!-- 与 EEP 安卓端保持一致：固定 1280x720 逻辑分辨率，触控模板坐标才对得上 -->
+	<window unless="desktop" width="1280" height="720" vsync="true" fullscreen="true"/>
 	<window if="desktop" type="opengl" width="1280" height="720" fullscreen="false" resizable="true" vsync="false"/>
 	<window if="desktop" allowHighDPI="true"/>
 	<window if="mobile" orientation="landscape" fullscreen="true" resizable="false" allow-shaders="true" require-shaders="true" allow-high-dpi="true" />
