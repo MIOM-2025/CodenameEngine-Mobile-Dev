@@ -74,6 +74,14 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var screenValue:FlxText;
 	var hint:FlxText;
 
+	// ===== 长按穿透 / 面板让开 =====
+	var holdTime:Float = 0;
+	var holdingUI:Bool = false;
+	var holdX:Float = 0;
+	var holdY:Float = 0;
+	var panelsTucked:Bool = false;
+	var topTucked:Bool = false;
+
 	// ===== 拖动 =====
 	var dragOffsetX:Float = 0;
 	var dragOffsetY:Float = 0;
@@ -113,6 +121,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			add(bgTint);
 
 			bg = new FlxBackdrop(FlxGridOverlay.createGrid(64, 64, 128, 128, true, 0x1C2434, 0x141A26));
+			// 背景往右下角滚
 			bg.velocity.set(18, 18);
 		}
 		else
@@ -209,7 +218,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		// 底部：SIZE 面板
 		sizeBg = MobileUIStyle.roundRectSprite(196, 44, 12, C_PANEL);
-		sizeBg.setPosition(W * 0.024, H - 62);
+		sizeBg.setPosition(W * 0.024, H - 76);
 		sizeBg.cameras = [ui];
 		add(sizeBg);
 
@@ -233,7 +242,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		// 底部：SCREEN 面板
 		screenBg = MobileUIStyle.roundRectSprite(150, 40, 12, C_PANEL);
-		screenBg.setPosition(W - 150 - W * 0.024, H - 58);
+		screenBg.setPosition(W - 150 - W * 0.024, H - 72);
 		screenBg.cameras = [ui];
 		add(screenBg);
 
@@ -250,7 +259,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		add(screenValue);
 
 		// 底部提示
-		hint = new FlxText(0, H - 22, W, 'DRAG TO MOVE  ·  TAP TO SELECT  ·  +/- SIZE  ·  SCREEN MODE', 11);
+		hint = new FlxText(0, H - 30, W, 'DRAG TO MOVE  ·  TAP TO SELECT  ·  +/- SIZE  ·  SCREEN MODE', 11);
 		hint.setFormat(font, 11, 0xFF41506B, FlxTextAlign.CENTER);
 		hint.cameras = [ui];
 		add(hint);
@@ -368,6 +377,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (options[curOption] == 'Pad-Custom' || options[curOption] == 'Pad-Extra')
 			handleButtonEditing();
 
+		updateLongPress(elapsed);
+		updatePanelTuck();
 		updateHalo();
 		tweenieShit += 180 * elapsed;
 	}
@@ -381,6 +392,132 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			handleButtonEditing();
 
 		tweenieShit += 180 * elapsed;
+	}
+
+	/**
+	 * 长按穿透：UI 面板盖住按钮时，按住 0.8 秒选中下面的按钮。
+	 * 单击仍然正常操作 UI。
+	 */
+	function updateLongPress(elapsed:Float):Void
+	{
+		if (TouchUtil.justPressed)
+		{
+			var overUI:Bool = (sizeBg != null && TouchUtil.overlaps(sizeBg, ui))
+				|| (screenBg != null && TouchUtil.overlaps(screenBg, ui));
+
+			if (overUI)
+			{
+				holdingUI = true;
+				holdTime = 0;
+				var tp = TouchUtil.touch;
+				if (tp != null)
+				{
+					var p = tp.getScreenPosition();
+					holdX = p.x;
+					holdY = p.y;
+					p.put();
+				}
+			}
+		}
+
+		if (holdingUI && TouchUtil.pressed)
+		{
+			holdTime += elapsed;
+			if (holdTime >= 0.8)
+			{
+				var b = pickButtonAtPoint(holdX, holdY);
+				if (b != null)
+				{
+					sizedButton = b;
+					refreshSizeLabel();
+					tuckPanels(true);
+				}
+				holdingUI = false;
+			}
+		}
+
+		if (TouchUtil.justReleased)
+		{
+			if (holdingUI && panelsTucked)
+			{
+				panelsTucked = false;
+				tuckPanels(false);
+			}
+			holdingUI = false;
+			holdTime = 0;
+		}
+	}
+
+	/** 按屏幕坐标找最上层的触控按钮 */
+	function pickButtonAtPoint(x:Float, y:Float):TouchButton
+	{
+		if (control == null || control.touchPad == null) return null;
+
+		var best:TouchButton = null;
+		var bestPrio:Int = -1;
+
+		control.touchPad.forEachAlive((b:TouchButton) ->
+		{
+			if (b == null || !b.visible || !b.active) return;
+			var bp = b.getScreenPosition(null, ui);
+			var hit:Bool = x >= bp.x && x <= bp.x + b.width && y >= bp.y && y <= bp.y + b.height;
+			bp.put();
+			if (!hit) return;
+			var p:Int = priorityOf(b);
+			if (p > bestPrio)
+			{
+				bestPrio = p;
+				best = b;
+			}
+		});
+		return best;
+	}
+
+	/** 拖动靠近顶部/底部时，对应面板先快后慢让开 */
+	function updatePanelTuck():Void
+	{
+		if (!MODERN_UI || topBar == null) return;
+
+		var dragging:Bool = buttonBinded && bindButton != null;
+		var relY:Float = -1;
+		if (dragging)
+		{
+			var bp = bindButton.getScreenPosition(null, ui);
+			relY = (bp.y + bindButton.height * 0.5) / FlxG.height;
+			bp.put();
+		}
+
+		var wantTop:Bool = dragging && relY >= 0 && relY < 0.18;
+		var wantBottom:Bool = dragging && relY >= 0 && relY > 0.80;
+
+		if (wantTop != topTucked)
+		{
+			topTucked = wantTop;
+			FlxTween.cancelTweensOf(topBar);
+			FlxTween.tween(topBar, {y: wantTop ? -topBar.height : 0}, 0.30, {ease: FlxEase.quartOut});
+		}
+
+		if (wantBottom != panelsTucked)
+		{
+			panelsTucked = wantBottom;
+			tuckPanels(wantBottom);
+		}
+	}
+
+	/** 底栏整体让开/收回（固定位移，状态变化才触发，避免累积） */
+	function tuckPanels(tuck:Bool):Void
+	{
+		if (!MODERN_UI || sizeBg == null) return;
+
+		var off:Float = FlxG.height * 0.22;
+		var list:Array<Dynamic> = [sizeBg, minusBg, plusBg, screenBg, sizeLabel, minusTxt, plusTxt, screenLabel, screenValue, hint];
+
+		for (o in list)
+		{
+			if (o == null) continue;
+			FlxTween.cancelTweensOf(o);
+			FlxTween.tween(o, {y: o.y + (tuck ? off : -off)}, 0.30, {ease: FlxEase.quartOut});
+		}
 	}
 
 	function updateHalo():Void
