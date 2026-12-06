@@ -20,6 +20,14 @@ class MobileData
 	public static var forcedMode:Null<Int>;
 	public static var save:FlxSave;
 
+	/**
+	 * 触控网格的适配方式：
+	 *  0 = WINDOW   只能待在游戏窗口内（窗口比例变了，网格跟着压缩，按钮本身不压缩）
+	 *  1 = FIXED169 固定 16:9，可以超出游戏窗口（有边界线提示）
+	 *  2 = FULLSCREEN 直接按手机全屏实际分辨率摆放
+	 */
+	public static var screenMode(get, set):Int;
+
 	public static function init()
 	{
 		save = new FlxSave();
@@ -44,14 +52,14 @@ class MobileData
         {
             save.data.buttons = new Array();
             for (buttons in touchPad)
-                save.data.buttons.push({x: buttons.x, y: buttons.y});
+                save.data.buttons.push({x: screenToDesignX(buttons.x), y: screenToDesignY(buttons.y), scale: buttons.scale.x / TouchPad.getDefaultButtonScale()});
         }
         else
         {
             var tempCount:Int = 0;
             for (buttons in touchPad)
             {
-                save.data.buttons[tempCount] = {x: buttons.x, y: buttons.y};
+                save.data.buttons[tempCount] = {x: screenToDesignX(buttons.x), y: screenToDesignY(buttons.y), scale: buttons.scale.x / TouchPad.getDefaultButtonScale()};
                 tempCount++;
             }
         }
@@ -70,8 +78,14 @@ class MobileData
         {
             if (save.data.buttons[tempCount] != null)
             {
-                buttons.x = save.data.buttons[tempCount].x;
-                buttons.y = save.data.buttons[tempCount].y;
+                buttons.x = designToScreenX(save.data.buttons[tempCount].x);
+                buttons.y = designToScreenY(save.data.buttons[tempCount].y);
+                // 兼容旧存档：没有 scale 字段时保持模板默认值
+                if (save.data.buttons[tempCount].scale != null)
+                {
+                    var sc:Float = TouchPad.getDefaultButtonScale() * save.data.buttons[tempCount].scale;
+                    buttons.scale.set(sc, sc);
+                }
             }
             tempCount++;
         }
@@ -147,6 +161,54 @@ class MobileData
 	}
 	#end
 	
+	/** 触控按钮坐标的设计基准（16:9） */
+	public static inline var DESIGN_WIDTH:Float = 1280;
+	public static inline var DESIGN_HEIGHT:Float = 720;
+
+	/**
+	 * 按屏幕适配模式返回"位置"的缩放系数。
+	 * 只缩放位置，不缩放按钮自身大小（用户要求：网格压缩，按钮不压缩）。
+	 */
+	public static function getDesignScale():Float
+	{
+		var sx:Float = FlxG.width / DESIGN_WIDTH;
+		var sy:Float = FlxG.height / DESIGN_HEIGHT;
+
+		return switch (screenMode)
+		{
+			case 0: Math.min(sx, sy);   // WINDOW     整块设计区都塞进窗口
+			case 1: sx;                 // FIXED169   横向铺满，纵向允许溢出
+			case 2: Math.max(sx, sy);   // FULLSCREEN 铺满整个屏幕
+			default: sx;
+		};
+	}
+
+	/** 把设计坐标换算成实际屏幕坐标 */
+	public static inline function designToScreenX(x:Float):Float return x * getDesignScale();
+	public static inline function designToScreenY(y:Float):Float return y * getDesignScale();
+	/** 把实际屏幕坐标换算回设计坐标（保存用） */
+	public static inline function screenToDesignX(x:Float):Float return x / getDesignScale();
+	public static inline function screenToDesignY(y:Float):Float return y / getDesignScale();
+
+	static function set_screenMode(m:Int):Int
+	{
+		if (m < 0) m = 0;
+		if (m > 2) m = 2;
+		save.data.mobileScreenMode = m;
+		save.flush();
+		return m;
+	}
+
+	static function get_screenMode():Int
+	{
+		if (save.data.mobileScreenMode == null)
+		{
+			save.data.mobileScreenMode = 1;
+			save.flush();
+		}
+		return save.data.mobileScreenMode;
+	}
+
 	static function set_mode(mode:Int = 3)
 	{
 		save.data.mobileControlsMode = mode;

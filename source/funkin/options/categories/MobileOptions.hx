@@ -28,6 +28,11 @@ class MobileOptions extends TreeMenuScreen
         super('optionsTree.mobile-name', 'optionsTree.mobile-name', 'MobileOptions.', ['LEFT_FULL', 'A_B']);
 
 		#if TOUCH_CONTROLS
+		// 手机控制：进入触控布局编辑器（原 C 键直接打开的那个界面）
+		add(new TextOption(getNameID('mobileControls'), getDescID('mobileControls'), ' >', () ->
+		{
+			MusicBeatState.getState().openSubState(new mobile.funkin.backend.system.MobileControlSelectSubState());
+		}));
 		//add(new ArrayOption(getNameID('extraHints'), getDescID('extraHints'), ['NONE', 'SINGLE', 'DOUBLE'], ["None", "Single", "Double"], 'extraHints'));
 		add(new NumOption(getNameID('hitboxAlpha'), getDescID('hitboxAlpha'), 0, 100, 5, "hitboxAlpha"));
 		add(new Checkbox(getNameID('oldPadTexture'), getDescID('oldPadTexture'), "oldPadTexture", () ->

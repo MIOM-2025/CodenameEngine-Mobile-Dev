@@ -13,6 +13,7 @@ import flixel.text.FlxText;
 import funkin.game.PlayState;
 import mobile.objects.Alphabet;
 
+@:access(mobile.objects.TouchButton)
 class MobileControlSelectSubState extends MusicBeatSubstate
 {
 	var options:Array<String> = ['Pad-Right', 'Pad-Left', 'Pad-Custom', 'Hitbox'];
@@ -30,26 +31,75 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var reset:UIButton;
 	var tweenieShit:Float = 0;
 
+	// ===== 拖动：改成"相对位移"，不再让按钮瞬移到手指下 =====
+	var dragOffsetX:Float = 0;
+	var dragOffsetY:Float = 0;
+
+	// ===== 按钮大小调节 =====
+	var sizeBg:FlxSprite;
+	var sizeText:FlxText;
+	var sizeUp:UIButton;
+	var sizeDown:UIButton;
+	var sizedButton:TouchButton;
+
+	// ===== UI 风格开关 =====
+	/** true = 现代扁平风；false = 原有的彩色网格动画风（原代码完整保留，可随时回退） */
+	public static var MODERN_UI:Bool = true;
+
+	// ===== 顶部标题栏 =====
+	var topBar:FlxSprite;
+	var bgTint:FlxSprite;
+
+	// ===== 屏幕适配模式 =====
+	var screenText:FlxText;
+
+	// ===== 选项面板固定宽度（箭头不再来回跳）=====
+	static inline var PANEL_WIDTH:Float = 620;
+
 	public function new()
 	{
 		super();
-		
+
 		PlayState.qqqeb = true;
 
-		bg = new FlxBackdrop(FlxGridOverlay.createGrid(80, 80, 160, 160, true,
-			FlxColor.fromRGB(FlxG.random.int(0, 255), FlxG.random.int(0, 255), FlxG.random.int(0, 255)),
-			FlxColor.fromRGB(FlxG.random.int(0, 255), FlxG.random.int(0, 255), FlxG.random.int(0, 255))));
-		bg.velocity.set(40, 40);
-		bg.alpha = 0;
-		bg.antialiasing = Options.antialiasing;
-		FlxTween.tween(bg, {alpha: 0.45}, 0.3, {
-			ease: FlxEase.quadOut,
-			onComplete: (twn:FlxTween) ->
-			{
-				FlxTween.tween(ui, {alpha: 1}, 0.2, {ease: FlxEase.circOut});
-			}
-		});
-		add(bg);
+		if (MODERN_UI)
+		{
+			// 现代扁平：深色底 + 低对比细网格，保留滚动动画
+			bgTint = new FlxSprite(0, 0).makeGraphic(FlxG.width, FlxG.height, 0xFF0B0F17);
+			add(bgTint);
+
+			bg = new FlxBackdrop(FlxGridOverlay.createGrid(64, 64, 128, 128, true,
+				FlxColor.fromRGB(28, 36, 52), FlxColor.fromRGB(20, 26, 38)));
+			bg.velocity.set(18, 18);
+			bg.alpha = 0;
+			bg.antialiasing = Options.antialiasing;
+			FlxTween.tween(bg, {alpha: 0.85}, 0.3, {
+				ease: FlxEase.quadOut,
+				onComplete: (twn:FlxTween) ->
+				{
+					FlxTween.tween(ui, {alpha: 1}, 0.2, {ease: FlxEase.circOut});
+				}
+			});
+			add(bg);
+		}
+		else
+		{
+			// 原动画：彩色网格背景（完整保留，MODERN_UI = false 时启用）
+			bg = new FlxBackdrop(FlxGridOverlay.createGrid(80, 80, 160, 160, true,
+				FlxColor.fromRGB(FlxG.random.int(0, 255), FlxG.random.int(0, 255), FlxG.random.int(0, 255)),
+				FlxColor.fromRGB(FlxG.random.int(0, 255), FlxG.random.int(0, 255), FlxG.random.int(0, 255))));
+			bg.velocity.set(40, 40);
+			bg.alpha = 0;
+			bg.antialiasing = Options.antialiasing;
+			FlxTween.tween(bg, {alpha: 0.45}, 0.3, {
+				ease: FlxEase.quadOut,
+				onComplete: (twn:FlxTween) ->
+				{
+					FlxTween.tween(ui, {alpha: 1}, 0.2, {ease: FlxEase.circOut});
+				}
+			});
+			add(bg);
+		}
 
 		FlxG.mouse.visible = !FlxG.onMobile;
 
@@ -57,6 +107,14 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		ui.bgColor.alpha = 0;
 		ui.alpha = 0;
 		FlxG.cameras.add(ui, false);
+
+		if (MODERN_UI)
+		{
+			// 现代扁平：顶部深色标题条 + 底部细线
+			topBar = new FlxSprite(0, 0).makeGraphic(FlxG.width, 150, 0xF00E1420);
+			topBar.cameras = [ui];
+			add(topBar);
+		}
 
 		itemText = new Alphabet(0, 60, '');
 		itemText.alignment = LEFT;
@@ -71,14 +129,19 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		leftArrow.cameras = [ui];
 		add(leftArrow);
 
-		itemText.x = leftArrow.width + 70;
-		leftArrow.x = itemText.x - 60;
-
 		rightArrow = new FlxSprite().loadGraphicFromSprite(leftArrow);
 		rightArrow.flipX = true;
-		rightArrow.setPosition(itemText.x + itemText.width + 10, itemText.y - 25);
 		rightArrow.cameras = [ui];
 		add(rightArrow);
+
+		layoutSelector();
+
+		// 屏幕适配模式切换（窗口内 / 固定16:9 / 全屏）
+		screenText = new FlxText(0, itemText.y + 48, 0, '', 26);
+		screenText.setFormat(Paths.font(MODERN_UI ? 'MPLUS1Code-Regular.ttf' : 'vcr.ttf'), 26, FlxColor.WHITE, FlxTextAlign.LEFT);
+		screenText.cameras = [ui];
+		add(screenText);
+		updateScreenText();
 
 		positionText = new FlxText(0, FlxG.height, FlxG.width / 4, '');
 		positionText.setFormat(Paths.font("vcr.ttf"), 18, FlxColor.WHITE, FlxTextAlign.LEFT);
@@ -91,6 +154,31 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		add(positionTextBg);
 		positionText.cameras = [ui];
 		add(positionText);
+
+		// ===== 大小调节面板 =====
+		sizeBg = new FlxSprite(0, 0).makeGraphic(1, 1, FlxColor.BLACK);
+		sizeBg.alpha = 0.55;
+		sizeBg.visible = false;
+		sizeBg.cameras = [ui];
+		add(sizeBg);
+
+		sizeText = new FlxText(0, 0, 200, '');
+		sizeText.setFormat(Paths.font(MODERN_UI ? "MPLUS1Code-Regular.ttf" : "vcr.ttf"), 22, FlxColor.WHITE, FlxTextAlign.LEFT);
+		sizeText.visible = false;
+		sizeText.cameras = [ui];
+		add(sizeText);
+
+		sizeDown = new UIButton(0, 0, "-", () -> changeSize(-1));
+		sizeUp = new UIButton(0, 0, "+", () -> changeSize(1));
+		for (b in [sizeDown, sizeUp])
+		{
+			b.color = MODERN_UI ? 0xFF6366F1 : FlxColor.BLUE;
+			b.setGraphicSize(56, 48);
+			b.updateHitbox();
+			b.visible = false;
+			b.cameras = [ui];
+			add(b);
+		}
 
 		var exit = new UIButton(0, itemText.y - 25, "Exit & Save", () ->
 		{
@@ -122,23 +210,23 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			close();
 			PlayState.qqqeb = false;
 		});
-		exit.color = FlxColor.LIME;
+		exit.color = MODERN_UI ? 0xFF22D3EE : FlxColor.LIME;
 		exit.setGraphicSize(Std.int(exit.width) * 3);
 		exit.updateHitbox();
 		exit.x = FlxG.width - exit.width - 70;
 		exit.label.setFormat(Paths.font('vcr.ttf'), 28, FlxColor.WHITE, FlxTextAlign.CENTER);
 		exit.label.fieldWidth = exit.width;
 		exit.label.x = ((exit.width - exit.label.width) / 2) + exit.x;
-		exit.label.offset.y = -10; // WHY THE FUCK I CAN'T CHANGE THE LABEL Y
+		exit.label.offset.y = -10;
 		exit.cameras = [ui];
 		add(exit);
 
 		reset = new UIButton(exit.x, exit.height + exit.y + 20, "Reset", () ->
 		{
-			changeOption(0); // realods the current control mode ig?
+			changeOption(0);
 			FlxG.sound.play(Paths.sound('menu/cancel'));
 		});
-		reset.color = FlxColor.RED;
+		reset.color = MODERN_UI ? 0xFFF87171 : FlxColor.RED;
 		reset.setGraphicSize(Std.int(reset.width) * 3);
 		reset.updateHitbox();
 		reset.label.setFormat(Paths.font('vcr.ttf'), 28, FlxColor.WHITE, FlxTextAlign.CENTER);
@@ -151,83 +239,215 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		changeOption(0);
 	}
 
+	/** 固定宽度的选项条：左右箭头位置固定，文字居中，切换时不会跳动 */
+	function layoutSelector():Void
+	{
+		var centerX:Float = FlxG.width * 0.5;
+		var panelLeft:Float = centerX - PANEL_WIDTH * 0.5;
+		var panelRight:Float = centerX + PANEL_WIDTH * 0.5;
+
+		leftArrow.setPosition(panelLeft, itemText.y - 25);
+		rightArrow.setPosition(panelRight - rightArrow.width, itemText.y - 25);
+	}
+
+	/** 文字居中到面板中间（不用 fieldWidth，避免 Alphabet 不支持） */
+	function centerItemText():Void
+	{
+		itemText.x = FlxG.width * 0.5 - itemText.width * 0.5;
+	}
+
 	override function update(elapsed:Float)
 	{
-		checkArrowButton(leftArrow, () ->
-		{
-			changeOption(-1);
-		});
+		checkArrowButton(leftArrow, () -> changeOption(-1));
+		checkArrowButton(rightArrow, () -> changeOption(1));
 
-		checkArrowButton(rightArrow, () ->
-		{
-			changeOption(1);
-		});
+		if (TouchUtil.justPressed && TouchUtil.overlaps(screenText, ui))
+			cycleScreenMode();
 
 		if (options[curOption] == 'Pad-Custom' || options[curOption] == 'Pad-Extra')
 		{
-			if (buttonBinded)
-			{
-				if (TouchUtil.justReleased)
-				{
-					bindButton = null;
-					buttonBinded = false;
-				}
-				else
-					moveButton(TouchUtil.touch, bindButton);
-			}
-			else
-			{
-				control.touchPad.forEachAlive((button:TouchButton) ->
-				{
-					if (button.justPressed)
-						moveButton(TouchUtil.touch, button);
-				});
-			}
-			control.touchPad.forEachAlive((button:TouchButton) ->
-			{
-				if (button != bindButton && buttonBinded)
-				{
-					bindButton.centerBounds();
-					button.bounds.immovable = true;
-					bindButton.bounds.immovable = false;
-					button.centerBounds();
-					FlxG.overlap(bindButton.bounds, button.bounds, function(a:Dynamic, b:Dynamic)
-					{ // these args dosen't work fuck them :/
-						bindButton.centerInBounds();
-						button.centerBounds();
-						bindButton.bounds.immovable = true;
-						button.bounds.immovable = false;
-						// trace('button${bindButton.tag} & button${button.tag} collided');
-					}, function(a:Dynamic, b:Dynamic)
-					{
-						if (!bindButton.bounds.immovable)
-						{
-							/*if (bindButton.bounds.x > button.bounds.x)
-								bindButton.bounds.x = button.bounds.x + button.bounds.width;
-							else
-								bindButton.bounds.x = button.bounds.x - button.bounds.width;
-
-							if (bindButton.bounds.y > button.bounds.y)
-								bindButton.bounds.y = button.bounds.y + button.bounds.height;
-							else if (bindButton.bounds.y != button.bounds.y)
-								bindButton.bounds.y = button.bounds.y - button.bounds.height;.*/
-						}
-						return true;
-					});
-					/*FlxG.collide(bindButton.bounds, button.bounds, function(a:Dynamic, b:Dynamic) { // these args dosen't work fuck them :/
-						bindButton.centerInBounds();
-						button.centerBounds();
-						bindButton.bounds.immovable = true;
-						button.bounds.immovable = false;
-						trace('button${bindButton.tag} & button${button.tag} collided');
-					});*/
-				}
-			});
+			handleButtonEditing();
 		}
 
 		tweenieShit += 180 * elapsed;
-
 		super.update(elapsed);
+	}
+
+	/** 拖动 + 大小调节的输入处理 */
+	function handleButtonEditing():Void
+	{
+		if (buttonBinded)
+		{
+			if (TouchUtil.justReleased)
+			{
+				bindButton = null;
+				buttonBinded = false;
+			}
+			else
+				moveButton(TouchUtil.touch, bindButton);
+		}
+		else
+		{
+			// 只在按下那一刻抓一个按钮，按优先级取最上层
+			var picked:TouchButton = pickButtonAt(TouchUtil.touch);
+			if (picked != null)
+			{
+				sizedButton = picked;
+				refreshSizePanel();
+				if (TouchUtil.justPressed) beginDrag(TouchUtil.touch, picked);
+			}
+		}
+
+		updateSizePanelPos();
+	}
+
+	/**
+	 * 重叠时抓取优先级：上 > 左 > 右 > 额外1 > 额外2 > 其他
+	 * 每次只返回一个按钮，保证一次只抓一个。
+	 */
+	function pickButtonAt(touch:FlxTouch):TouchButton
+	{
+		if (control == null || control.touchPad == null || touch == null) return null;
+
+		var best:TouchButton = null;
+		var bestPrio:Int = -1;
+
+		control.touchPad.forEachAlive((b:TouchButton) ->
+		{
+			if (b == null || !b.visible || !b.active) return;
+			if (!overlaps(touch, b)) return;
+
+			var p:Int = priorityOf(b);
+			if (p > bestPrio)
+			{
+				bestPrio = p;
+				best = b;
+			}
+		});
+
+		return best;
+	}
+
+	inline function priorityOf(b:TouchButton):Int
+	{
+		var tag:String = b.tag == null ? '' : b.tag.toUpperCase();
+		return switch (tag)
+		{
+			case 'UP': 100;
+			case 'LEFT': 90;
+			case 'RIGHT': 80;
+			case 'S': 70;   // 额外按键 1
+			case 'G': 60;   // 额外按键 2
+			default: 50;
+		};
+	}
+
+	/** 触摸点是否落在按钮上（按钮在 ui 相机里） */
+	function overlaps(touch:FlxTouch, b:TouchButton):Bool
+	{
+		var tp = touch.getScreenPosition();
+		var bp = b.getScreenPosition(null, ui);
+
+		var ok:Bool = tp.x >= bp.x && tp.x <= bp.x + b.width && tp.y >= bp.y && tp.y <= bp.y + b.height;
+
+		tp.put();
+		bp.put();
+		return ok;
+	}
+
+	/** 开始拖动：记录手指与按钮左上角的偏移，之后按位移移动 */
+	function beginDrag(touch:FlxTouch, button:TouchButton):Void
+	{
+		var tp = touch.getScreenPosition();
+		dragOffsetX = button.x - tp.x;
+		dragOffsetY = button.y - tp.y;
+		tp.put();
+
+		bindButton = button;
+		buttonBinded = true;
+		updatePosText();
+	}
+
+	/** 相对位移拖动：按住了往左移多少，按钮就往左移多少 */
+	function moveButton(touch:FlxTouch, button:TouchButton):Void
+	{
+		if (touch == null || button == null) return;
+
+		var tp = touch.getScreenPosition();
+		button.x = tp.x + dragOffsetX;
+		button.y = tp.y + dragOffsetY;
+		tp.put();
+
+		button.centerBounds();
+		updatePosText();
+		updateSizePanelPos();
+	}
+
+	function refreshSizePanel():Void
+	{
+		var show:Bool = sizedButton != null && sizedButton.visible;
+		for (b in [sizeBg, sizeText, sizeUp, sizeDown]) b.visible = show;
+		if (!show) return;
+
+		sizeText.text = 'SIZE ' + Math.round(currentSizeFactor() * 100) + '%';
+		sizeBg.makeGraphic(Std.int(sizeText.width) + 130, 60, FlxColor.BLACK);
+	}
+
+	function updateSizePanelPos():Void
+	{
+		if (!sizeText.visible || sizedButton == null) return;
+
+		var y:Float = FlxG.height - 74;
+		sizeText.setPosition(14, y + 18);
+		sizeBg.setPosition(6, y);
+		sizeDown.setPosition(sizeBg.x + sizeBg.width - 122, y + 6);
+		sizeUp.setPosition(sizeBg.x + sizeBg.width - 62, y + 6);
+	}
+
+	/** 当前按钮相对于模板默认大小的系数（100% = 模板原样） */
+	function currentSizeFactor():Float
+	{
+		if (sizedButton == null) return 1;
+		var base:Float = TouchPad.getDefaultButtonScale();
+		if (base <= 0) return 1;
+		return sizedButton.scale.x / base;
+	}
+
+	function changeSize(dir:Int):Void
+	{
+		if (sizedButton == null) return;
+
+		// 30% ~ 200%，以模板大小为 100%
+		var factor:Float = FlxMath.bound(currentSizeFactor() + 0.05 * dir, 0.3, 2.0);
+		applyButtonScale(sizedButton, TouchPad.getDefaultButtonScale() * factor);
+		refreshSizePanel();
+		FlxG.sound.play(Paths.sound('menu/scroll'));
+	}
+
+	function applyButtonScale(b:TouchButton, s:Float):Void
+	{
+		b.scale.set(s, s);
+		b.updateHitbox();
+		if (b.label != null)
+			b.updateLabelPosition();
+		b.centerBounds();
+	}
+
+	/** 在三种屏幕适配模式之间循环 */
+	function cycleScreenMode():Void
+	{
+		MobileData.screenMode = (MobileData.screenMode + 1) % 3;
+		updateScreenText();
+		FlxG.sound.play(Paths.sound('menu/scroll'));
+	}
+
+	function updateScreenText():Void
+	{
+		if (screenText == null) return;
+		var names:Array<String> = ['WINDOW', '16:9', 'FULLSCREEN'];
+		screenText.text = 'SCREEN: ' + names[MobileData.screenMode];
+		screenText.updateHitbox();
+		screenText.x = FlxG.width * 0.5 - screenText.width * 0.5;
 	}
 
 	function changeControls(?type:Int)
@@ -241,6 +461,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		control = new MobileControls(type);
 		add(control);
 		control.cameras = [ui];
+
+		sizedButton = null;
+		if (sizeText != null) refreshSizePanel();
 	}
 
 	function changeOption(change:Int)
@@ -261,15 +484,6 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			case 2:
 				reset.visible = true;
 				changeControls();
-			case 5:
-				reset.visible = true;
-				changeControls(0);
-				control.touchPad.forEachAlive((button:TouchButton) ->
-				{
-					var ignore = ['G', 'S'];
-					if (!ignore.contains(button.tag.toUpperCase()))
-						button.visible = button.active = false;
-				});
 		}
 		updatePosText();
 		setOptionText();
@@ -280,7 +494,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		itemText.text = options[curOption].replace('-', ' ');
 		itemText.updateHitbox();
 		itemText.offset.set(0, 15);
-		FlxTween.tween(rightArrow, {x: itemText.x + itemText.width + 10}, 0.1, {ease: FlxEase.quintOut});
+		centerItemText();
 	}
 
 	function updatePosText()
@@ -305,7 +519,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 	function checkArrowButton(button:FlxSprite, func:Void->Void)
 	{
-		if (TouchUtil.overlaps(button))
+		if (TouchUtil.overlaps(button, ui))
 		{
 			if (TouchUtil.pressed)
 				button.animation.play('press');
@@ -316,19 +530,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 				func();
 			}
 		}
-		if (TouchUtil.justReleased && button.animation.curAnim.name == 'press')
+		if (TouchUtil.justReleased && button.animation.curAnim != null && button.animation.curAnim.name == 'press')
 			button.animation.play('idle');
 		if (FlxG.keys.justPressed.LEFT && button == leftArrow || FlxG.keys.justPressed.RIGHT && button == rightArrow)
 			func();
-	}
-
-	function moveButton(touch:FlxTouch, button:TouchButton):Void
-	{
-		bindButton = button;
-		buttonBinded = bindButton == null ? false : true;
-		bindButton.x = touch.x - Std.int(bindButton.width / 2);
-		bindButton.y = touch.y - Std.int(bindButton.height / 2);
-		updatePosText();
 	}
 }
 #end
