@@ -2,6 +2,7 @@ package mobile.funkin.backend.system;
 
 #if TOUCH_CONTROLS
 import flixel.FlxObject;
+import flixel.math.FlxMath;
 import flixel.addons.display.FlxBackdrop;
 import flixel.addons.display.FlxGridOverlay;
 import flixel.util.FlxGradient;
@@ -137,8 +138,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		layoutSelector();
 
 		// 屏幕适配模式切换（窗口内 / 固定16:9 / 全屏）
-		screenText = new FlxText(0, itemText.y + 48, 0, '', 26);
-		screenText.setFormat(Paths.font(MODERN_UI ? 'MPLUS1Code-Regular.ttf' : 'vcr.ttf'), 26, FlxColor.WHITE, FlxTextAlign.LEFT);
+		screenText = new FlxText(0, itemText.y + 48, FlxG.width, '', 26);
+		screenText.setFormat(Paths.font(MODERN_UI ? 'MPLUS1Code-Regular.ttf' : 'vcr.ttf'), 26, FlxColor.WHITE, FlxTextAlign.CENTER);
 		screenText.cameras = [ui];
 		add(screenText);
 		updateScreenText();
@@ -446,8 +447,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (screenText == null) return;
 		var names:Array<String> = ['WINDOW', '16:9', 'FULLSCREEN'];
 		screenText.text = 'SCREEN: ' + names[MobileData.screenMode];
-		screenText.updateHitbox();
-		screenText.x = FlxG.width * 0.5 - screenText.width * 0.5;
+		screenText.x = 0;
+		screenText.fieldWidth = FlxG.width;
 	}
 
 	function changeControls(?type:Int)
