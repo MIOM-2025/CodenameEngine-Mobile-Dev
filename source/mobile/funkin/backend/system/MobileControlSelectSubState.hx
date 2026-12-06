@@ -111,6 +111,12 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		PlayState.qqqeb = true;
 
+		// CNE 默认用 FunkinRatioScaleMode（等比 + 黑边），黑边区域 Flixel 渲染不到。
+		// 编辑器要求覆盖整个窗口，这里临时打开 fillScreen，退出时恢复。
+		#if TOUCH_CONTROLS
+		applyFullWindow(true);
+		#end
+
 		buildBackground();
 
 		FlxG.mouse.visible = !FlxG.onMobile;
@@ -820,6 +826,26 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	}
 
 	// ---------------------------------------------------------------- 退出
+	override function close():Void
+	{
+		#if TOUCH_CONTROLS
+		applyFullWindow(false);
+		#end
+		super.close();
+	}
+
+	/** 切换"画面铺满整个窗口"，让触控层能覆盖黑边区域 */
+	function applyFullWindow(on:Bool):Void
+	{
+		var sm = funkin.backend.system.Main.scaleMode;
+		if (sm == null) return;
+		try
+		{
+			Reflect.setProperty(sm, 'fillScreen', on);
+		}
+		catch (e:Dynamic) {}
+	}
+
 	function exitAndSave():Void
 	{
 		if (control != null && control.touchPad != null && options[curOption].toLowerCase().contains('pad'))
