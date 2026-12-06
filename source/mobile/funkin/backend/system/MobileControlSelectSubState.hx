@@ -3,6 +3,7 @@ package mobile.funkin.backend.system;
 #if TOUCH_CONTROLS
 import flixel.FlxObject;
 import openfl.display.BlendMode;
+import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.math.FlxMath;
 import flixel.addons.display.FlxBackdrop;
 import flixel.addons.display.FlxGridOverlay;
@@ -73,6 +74,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var screenLabel:FlxText;
 	var screenValue:FlxText;
 	var hint:FlxText;
+
+	// ===== 被面板遮挡时的半透明轮廓提示 =====
+	var ghostLayer:FlxTypedGroup<FlxSprite>;
+	var ghosts:Array<FlxSprite> = [];
 
 	// ===== 长按穿透 / 面板让开 =====
 	var holdTime:Float = 0;
@@ -259,6 +264,11 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		hint.setFormat(font, 11, 0xFF41506B, FlxTextAlign.CENTER);
 		hint.cameras = [ui];
 		add(hint);
+
+		// 轮廓提示层：永远在面板之上
+		ghostLayer = new FlxTypedGroup<FlxSprite>();
+		ghostLayer.cameras = [ui];
+		add(ghostLayer);
 	}
 
 	function makeArrowBtn(x:Float, y:Float, sz:Int):FlxSprite
@@ -375,6 +385,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		updateLongPress(elapsed);
 		updatePanelTuck();
+		updateGhosts();
 		updateHalo();
 		tweenieShit += 180 * elapsed;
 	}
@@ -514,6 +525,59 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			FlxTween.cancelTweensOf(o);
 			FlxTween.tween(o, {y: o.y + (tuck ? off : -off)}, 0.30, {ease: FlxEase.quartOut});
 		}
+	}
+
+	/**
+	 * 按钮被底部面板/顶栏盖住时，在面板之上画一个半透明圆环提示：
+	 * 圈明显、中间暗淡，告诉玩家"真正的按钮在 UI 底下"。
+	 */
+	function updateGhosts():Void
+	{
+		if (!MODERN_UI || ghostLayer == null || control == null || control.touchPad == null) return;
+
+		var idx:Int = 0;
+		var topEdge:Float = FlxG.height * 0.16;
+		var bottomEdge:Float = FlxG.height * 0.78;
+
+		control.touchPad.forEachAlive((b:TouchButton) ->
+		{
+			if (b == null || !b.visible || !b.active) return;
+
+			var bp = b.getScreenPosition(null, ui);
+			var by:Float = bp.y;
+			var bh:Float = b.height;
+			var bx:Float = bp.x;
+			var bw:Float = b.width;
+			bp.put();
+
+			var covered:Bool = (by + bh > bottomEdge) || (by < topEdge);
+
+			var g:FlxSprite = null;
+			if (idx < ghosts.length) g = ghosts[idx];
+			else
+			{
+				g = MobileUIStyle.ring(64, 3, C_CYAN);
+				g.blend = BlendMode.ADD;
+				ghostLayer.add(g);
+				ghosts.push(g);
+			}
+			idx++;
+
+			if (!covered)
+			{
+				g.visible = false;
+				return;
+			}
+
+			g.visible = true;
+			g.alpha = 0.75;
+			var d:Float = bw * 1.06;
+			g.scale.set(d / g.frameWidth, d / g.frameHeight);
+			g.setPosition(bx + (bw - d) * 0.5, by + (bh - d) * 0.5);
+		});
+
+		// 多余的 ghost 藏起来
+		for (i in idx...ghosts.length) ghosts[i].visible = false;
 	}
 
 	function updateHalo():Void
@@ -682,7 +746,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (control != null) control.destroy();
 		if (members.contains(control)) remove(control);
 		control = new MobileControls(type);
-		add(control);
+		if (ghostLayer != null && members.contains(ghostLayer))
+			insert(members.indexOf(ghostLayer), control);
+		else add(control);
 		control.cameras = [ui];
 		sizedButton = null;
 		refreshSizeLabel();
