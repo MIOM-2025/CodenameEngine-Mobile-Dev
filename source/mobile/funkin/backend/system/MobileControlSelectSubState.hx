@@ -111,11 +111,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		PlayState.qqqeb = true;
 
-		// CNE 默认用 FunkinRatioScaleMode（等比 + 黑边），黑边区域 Flixel 渲染不到。
-		// 编辑器要求覆盖整个窗口，这里临时打开 fillScreen，退出时恢复。
-		#if TOUCH_CONTROLS
-		applyFullWindow(true);
-		#end
+		// 注意：不要用 fillScreen（它会把画面放大、抹掉黑边，看起来很丑）。
+		// 画面保持原比例 + 左右黑边，需要出黑边的元素由 OpenFL 层单独绘制。
 
 		buildBackground();
 
@@ -836,9 +833,6 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	// ---------------------------------------------------------------- 退出
 	override function close():Void
 	{
-		#if TOUCH_CONTROLS
-		applyFullWindow(false);
-		#end
 		super.close();
 	}
 
