@@ -36,7 +36,7 @@ class MobileOptions extends TreeMenuScreen
 			if (state.touchPad != null) state.touchPad.visible = false;
 			state.openSubState(new mobile.funkin.backend.system.MobileControlSelectSubState());
 			state.persistentUpdate = false;
-			state.persistentDraw = true;
+			state.persistentDraw = false;   // 编辑器要完全遮住底下的设置界面
 		}));
 		//add(new ArrayOption(getNameID('extraHints'), getDescID('extraHints'), ['NONE', 'SINGLE', 'DOUBLE'], ["None", "Single", "Double"], 'extraHints'));
 		add(new NumOption(getNameID('hitboxAlpha'), getDescID('hitboxAlpha'), 0, 100, 5, "hitboxAlpha"));

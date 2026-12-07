@@ -129,7 +129,7 @@ class OptionsMenu extends TreeMenu {
 		{
 			openSubState(new MobileControlSelectSubState());
 			persistentUpdate = false;
-			persistentDraw = true;
+			persistentDraw = false;
 			touchPad.visible = false;
 		}
 		#end

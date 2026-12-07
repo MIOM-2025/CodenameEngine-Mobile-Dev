@@ -20,7 +20,7 @@ import mobile.objects.Alphabet;
 class MobileControlSelectSubState extends MusicBeatSubstate
 {
 	// ===== 扁平风配色（与预览页一致）=====
-	static inline var C_BG:Int = 0xFF070B12;
+	static inline var C_BG:Int = 0xFF000000;
 	static inline var C_PANEL:Int = 0xFF0E1420;
 	static inline var C_LINE:Int = 0xFF1B2434;
 	static inline var C_CYAN:Int = 0xFF22D3EE;
@@ -66,6 +66,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var foldTxt:FlxText;
 	var posHead:FlxSprite;
 	var posHeadTxt:FlxText;
+	var idleLabel:FlxText;
+	var pressLabel:FlxText;
 	var idleMinus:FlxSprite;
 	var idlePlus:FlxSprite;
 	var idleVal:FlxText;
@@ -166,7 +168,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			bgTint = new FlxSprite(0, 0).makeGraphic(FlxG.width, FlxG.height, C_BG);
 			add(bgTint);
 
-			bg = new FlxBackdrop(FlxGridOverlay.createGrid(64, 64, 128, 128, true, 0x1C2434, 0x141A26));
+			bg = new FlxBackdrop(FlxGridOverlay.createGrid(64, 64, 128, 128, true, 0xFF2A3A52, 0xFF1A2231));
 			// 背景往右下角滚
 			bg.velocity.set(18, 18);
 		}
@@ -194,7 +196,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	// ================================================================
 	function buildModernUI():Void
 	{
-		var font:String = Paths.font("Roboto-Regular.ttf");
+		var font:String = Paths.font("Poppins-Bold.ttf");
 		var PW:Int = 340;
 		var PH:Int = 300;
 		panelX = FlxG.width - PW - 24;
@@ -294,6 +296,14 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		posHeadTxt.cameras = [ui]; add(posHeadTxt);
 
 		// IDLE / PRESSED 透明度
+		idleLabel = new FlxText(0, 0, 120, "IDLE ALPHA", 11);
+		idleLabel.setFormat(font, 11, C_MUTED, FlxTextAlign.LEFT);
+		idleLabel.cameras = [ui]; add(idleLabel);
+
+		pressLabel = new FlxText(0, 0, 120, "PRESSED ALPHA", 11);
+		pressLabel.setFormat(font, 11, C_MUTED, FlxTextAlign.LEFT);
+		pressLabel.cameras = [ui]; add(pressLabel);
+
 		idleMinus = makeMini(); idlePlus = makeMini();
 		idleVal = makeMiniVal("0");
 		pressMinus = makeMini(); pressPlus = makeMini();
@@ -304,7 +314,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (idleVal != null) idleVal.text = Std.string(Options.hitboxAlphaIdle);
 		if (pressVal != null) pressVal.text = Std.string(Options.hitboxAlphaPressed);
 
-		// 抗锯齿
+		// 文字加粗 + 抗锯齿
+		for (o in panelItems)
+			if (Std.isOfType(o, FlxText)) Reflect.setProperty(o, "bold", true);
+
 		for (o in panelItems)
 			if (o != null) Reflect.setProperty(o, "antialiasing", true);
 	}
@@ -320,7 +333,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	function makeMiniVal(txt:String):FlxText
 	{
 		var t = new FlxText(0, 0, 34, txt, 12);
-		t.setFormat(Paths.font("Roboto-Regular.ttf"), 12, C_TEXT, FlxTextAlign.CENTER);
+		t.setFormat(Paths.font("Poppins-Bold.ttf"), 12, C_TEXT, FlxTextAlign.CENTER);
 		t.cameras = [ui];
 		add(t);
 		return t;
@@ -339,7 +352,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		panelItems = [panelBg, panelTitle, foldBtn, foldTxt, arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
 			posHead, posHeadTxt, nudgeL, nudgeU, nudgeD, nudgeR,
 			minusBg, minusTxt, sizeLabel, plusBg, plusTxt,
-			idleMinus, idlePlus, idleVal, pressMinus, pressPlus, pressVal,
+			idleLabel, pressLabel, idleMinus, idlePlus, idleVal, pressMinus, pressPlus, pressVal,
 			screenBg, screenValue, saveBg, saveTxt, resetBg, resetTxt, backBg, backText];
 	}
 
@@ -364,7 +377,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var body:Array<Dynamic> = [arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
 			posHead, posHeadTxt, nudgeL, nudgeU, nudgeD, nudgeR,
 			minusBg, minusTxt, sizeLabel, plusBg, plusTxt,
-			idleMinus, idlePlus, idleVal, pressMinus, pressPlus, pressVal,
+			idleLabel, pressLabel, idleMinus, idlePlus, idleVal, pressMinus, pressPlus, pressVal,
 			screenBg, screenValue, saveBg, saveTxt, resetBg, resetTxt, backBg, backText];
 		for (o in body) if (o != null) o.visible = showBody;
 		if (!showBody) return;
@@ -407,6 +420,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		// IDLE / PRESSED
 		var oy:Float = sy0 + 46;
+		idleLabel.setPosition(px + 20, oy + 5);
+		pressLabel.setPosition(px + 20, oy + 35);
 		idleMinus.setPosition(px + 150, oy);
 		idleVal.setPosition(px + 176, oy + 3);
 		idlePlus.setPosition(px + 216, oy);
