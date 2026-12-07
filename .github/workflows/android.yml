@@ -7,36 +7,53 @@ on:
 env:
   HAXE_VERSION: 4.3.7
   HXCPP_COMPILE_CACHE: ${{ github.workspace }}/.hxcpp_cache
-  
+
 jobs:
   build:
     name: Android Build
     permissions: write-all
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     steps:
       - name: Pulling the new commit
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Setting up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
       - name: Setting up Haxe
-        uses: krdlab/setup-haxe@v2
+        uses: krdlab/setup-haxe@v1
         with:
           haxe-version: ${{ env.HAXE_VERSION }}
+
       - name: Installing/Updating libraries
         run: |
           haxelib --global update haxelib
           haxe -cp commandline -D analyzer-optimize --run Main setup -si --no-vscheck --no-lime-rebuild --no-gitcheck
+
       - name: Configuring Android
         run: |
-          haxelib run lime config ANDROID_SDK $ANDROID_HOME
-          haxelib run lime config ANDROID_NDK_ROOT $ANDROID_NDK_LATEST_HOME
-          haxelib run lime config JAVA_HOME $JAVA_HOME_21_arm64
+          echo "SDK=$ANDROID_HOME"
+          ls "$ANDROID_HOME/ndk" || true
+          NDK_PATH=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1)
+          if [ -z "$NDK_PATH" ]; then NDK_PATH="$ANDROID_NDK_ROOT"; fi
+          echo "NDK=$NDK_PATH"
+          echo "JAVA=$JAVA_HOME"
+          haxelib run lime config ANDROID_SDK "$ANDROID_HOME"
+          haxelib run lime config ANDROID_NDK_ROOT "$NDK_PATH"
+          haxelib run lime config JAVA_HOME "$JAVA_HOME"
           haxelib run lime config ANDROID_SETUP true
+
       - name: Building the game
         run: |
           haxelib run lime build android -ONLY_ARM64 -final -DCOMPILE_EXPERIMENTAL
+
       - name: Uploading artifact (entire build)
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: Codename Engine Android
           path: export/release/android/bin/app/build/outputs/apk/release/*.apk
