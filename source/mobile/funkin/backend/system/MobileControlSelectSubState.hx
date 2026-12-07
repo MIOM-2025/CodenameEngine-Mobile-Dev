@@ -341,8 +341,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	// ---------------------------------------------------------------- 旧 UI（原样保留）
 	function buildLegacyUI():Void
 	{
-		itemText = new Alphabet(0, 60, '');
-		itemText.alignment = LEFT;
+		itemText = new FlxText(0, 60, FlxG.width, '');
+		itemText.setFormat(Paths.font('vcr.ttf'), 32, FlxColor.WHITE, FlxTextAlign.LEFT);
 		itemText.cameras = [ui];
 		add(itemText);
 
