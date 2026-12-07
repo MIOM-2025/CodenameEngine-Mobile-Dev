@@ -152,7 +152,7 @@ class MainMenuState extends MusicBeatState
 			#end
 
 			if (canAccessDebugMenus) {
-				if (controls.DEV_ACCESS #if TOUCH_CONTROLS || touchPad.buttonE.justPressed #end) {
+				if (controls.DEV_ACCESS #if TOUCH_CONTROLS || (touchPad != null && touchPad.buttonE.justPressed) #end) {
 					persistentUpdate = false;
 					persistentDraw = true;
 					openSubState(new funkin.editors.EditorPicker());
@@ -188,7 +188,7 @@ class MainMenuState extends MusicBeatState
 				FlxG.switchState(new TitleState());
 
 			#if MOD_SUPPORT
-			if (controls.SWITCHMOD #if TOUCH_CONTROLS || touchPad.buttonM.justPressed #end /*|| (FlxG.mouse.justPressed && versionText != null && FlxG.mouse.overlaps(versionText))*/) {
+			if (controls.SWITCHMOD #if TOUCH_CONTROLS || (touchPad != null && touchPad.buttonM.justPressed) #end /*|| (FlxG.mouse.justPressed && versionText != null && FlxG.mouse.overlaps(versionText))*/) {
 				openSubState(new ModSwitchMenu());
 				persistentUpdate = false;
 				persistentDraw = true;
