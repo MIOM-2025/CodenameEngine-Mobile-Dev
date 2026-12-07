@@ -259,15 +259,19 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var bw:Int = 96;
 		saveBg = MobileUIStyle.roundRectSprite(bw, 38, 9, 0xFF1B4B2E);
 		saveBg.cameras = [ui]; add(saveBg);
-		saveTxt = new FlxText(0, 0, bw, "SAVE", 15);
-		saveTxt.setFormat(font, 15, C_GREEN, FlxTextAlign.CENTER);
-		saveTxt.cameras = [ui]; add(saveTxt);
+		var svTxt:FlxText = new FlxText(0, 0, bw, "SAVE", 15);
+		svTxt.setFormat(font, 15, C_GREEN, FlxTextAlign.CENTER);
+		svTxt.cameras = [ui];
+		add(svTxt);
+		saveTxt = svTxt;
 
 		resetBg = MobileUIStyle.roundRectSprite(bw, 38, 9, 0xFF4B2E1B);
 		resetBg.cameras = [ui]; add(resetBg);
-		resetTxt = new FlxText(0, 0, bw, "RESET", 15);
-		resetTxt.setFormat(font, 15, C_AMBER, FlxTextAlign.CENTER);
-		resetTxt.cameras = [ui]; add(resetTxt);
+		var rsTxt:FlxText = new FlxText(0, 0, bw, "RESET", 15);
+		rsTxt.setFormat(font, 15, C_AMBER, FlxTextAlign.CENTER);
+		rsTxt.cameras = [ui];
+		add(rsTxt);
+		resetTxt = rsTxt;
 
 		backBg = MobileUIStyle.roundRectSprite(bw, 38, 9, 0xFF4B1B22);
 		backBg.cameras = [ui]; add(backBg);
