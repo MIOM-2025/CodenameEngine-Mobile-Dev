@@ -77,25 +77,34 @@ class MobileTouchOverlay
 	 */
 	static function compose(b:TouchButton):BitmapData
 	{
-		if (b.pixels == null) return null;
+		// pixels 在走 frames 时经常是 null，退回 graphic.bitmap
+		var src:BitmapData = b.pixels;
+		if (src == null && b.graphic != null) src = b.graphic.bitmap;
+		if (src == null) return null;
 
-		var w:Int = b.pixels.width;
-		var h:Int = b.pixels.height;
+		var w:Int = src.width;
+		var h:Int = src.height;
 		if (w <= 0 || h <= 0) return null;
 
 		var out:BitmapData = new BitmapData(w, h, true, 0x00000000);
-		out.copyPixels(b.pixels, new Rectangle(0, 0, w, h), new openfl.geom.Point(0, 0), null, null, true);
+		out.copyPixels(src, new Rectangle(0, 0, w, h), new openfl.geom.Point(0, 0), null, null, true);
 
 		var label = b.label;
-		if (label != null && label.pixels != null)
+		var lsrc:BitmapData = null;
+		if (label != null)
 		{
-			var lw:Int = label.pixels.width;
-			var lh:Int = label.pixels.height;
+			lsrc = label.pixels;
+			if (lsrc == null && label.graphic != null) lsrc = label.graphic.bitmap;
+		}
+		if (lsrc != null)
+		{
+			var lw:Int = lsrc.width;
+			var lh:Int = lsrc.height;
 			if (lw > 0 && lh > 0)
 			{
 				var ox:Int = Std.int((w - lw) * 0.5);
 				var oy:Int = Std.int((h - lh) * 0.5);
-				out.copyPixels(label.pixels, new Rectangle(0, 0, lw, lh), new openfl.geom.Point(ox, oy), null, null, true);
+				out.copyPixels(lsrc, new Rectangle(0, 0, lw, lh), new openfl.geom.Point(ox, oy), null, null, true);
 			}
 		}
 
