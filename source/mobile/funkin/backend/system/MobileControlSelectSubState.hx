@@ -57,9 +57,21 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var panelItems:Array<Dynamic> = [];
 	var panelX:Float = 0;
 	var panelY:Float = 0;
+	var panelCollapsed:Bool = false;
+	var posExpanded:Bool = false;
 	var panelDragging:Bool = false;
 	var panelGrabX:Float = 0;
 	var panelGrabY:Float = 0;
+	var foldBtn:FlxSprite;
+	var foldTxt:FlxText;
+	var posHead:FlxSprite;
+	var posHeadTxt:FlxText;
+	var idleMinus:FlxSprite;
+	var idlePlus:FlxSprite;
+	var idleVal:FlxText;
+	var pressMinus:FlxSprite;
+	var pressPlus:FlxSprite;
+	var pressVal:FlxText;
 	var nudgeL:FlxSprite;
 	var nudgeU:FlxSprite;
 	var nudgeD:FlxSprite;
@@ -263,12 +275,51 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		backText.setFormat(font, 15, C_PINK, FlxTextAlign.CENTER);
 		backText.cameras = [ui]; add(backText);
 
+		// 折叠按钮（标题右侧）
+		foldBtn = MobileUIStyle.roundRectSprite(24, 24, 7, C_BTN);
+		foldBtn.cameras = [ui]; add(foldBtn);
+		foldTxt = new FlxText(0, 0, 24, "\u25BE", 14);
+		foldTxt.setFormat(font, 14, C_MUTED, FlxTextAlign.CENTER);
+		foldTxt.cameras = [ui]; add(foldTxt);
+
+		// POSITION 折叠条
+		posHead = MobileUIStyle.roundRectSprite(PW - 40, 28, 8, C_BTN);
+		posHead.cameras = [ui]; add(posHead);
+		posHeadTxt = new FlxText(0, 0, PW - 60, "POSITION  \u25B8", 12);
+		posHeadTxt.setFormat(font, 12, C_MUTED, FlxTextAlign.LEFT);
+		posHeadTxt.cameras = [ui]; add(posHeadTxt);
+
+		// IDLE / PRESSED 透明度
+		idleMinus = makeMini(); idlePlus = makeMini();
+		idleVal = makeMiniVal("0");
+		pressMinus = makeMini(); pressPlus = makeMini();
+		pressVal = makeMiniVal("10");
+
 		buildPanelList();
 		layoutPanel();
+		if (idleVal != null) idleVal.text = Std.string(Options.hitboxAlphaIdle);
+		if (pressVal != null) pressVal.text = Std.string(Options.hitboxAlphaPressed);
 
 		// 抗锯齿
 		for (o in panelItems)
 			if (o != null) Reflect.setProperty(o, "antialiasing", true);
+	}
+
+	function makeMini():FlxSprite
+	{
+		var b = MobileUIStyle.roundRectSprite(22, 22, 6, C_BTN);
+		b.cameras = [ui];
+		add(b);
+		return b;
+	}
+
+	function makeMiniVal(txt:String):FlxText
+	{
+		var t = new FlxText(0, 0, 34, txt, 12);
+		t.setFormat(Paths.font("Roboto-Regular.ttf"), 12, C_TEXT, FlxTextAlign.CENTER);
+		t.cameras = [ui];
+		add(t);
+		return t;
 	}
 
 	function makeBtn(ch:String):FlxSprite
@@ -281,8 +332,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	/** 面板里所有元素，移动面板时一起动 */
 	function buildPanelList():Void
 	{
-		panelItems = [panelBg, panelTitle, arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
-			nudgeL, nudgeU, nudgeD, nudgeR, minusBg, minusTxt, sizeLabel, plusBg, plusTxt,
+		panelItems = [panelBg, panelTitle, foldBtn, foldTxt, arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
+			posHead, posHeadTxt, nudgeL, nudgeU, nudgeD, nudgeR,
+			minusBg, minusTxt, sizeLabel, plusBg, plusTxt,
+			idleMinus, idlePlus, idleVal, pressMinus, pressPlus, pressVal,
 			screenBg, screenValue, saveBg, saveTxt, resetBg, resetTxt, backBg, backText];
 	}
 
@@ -293,35 +346,88 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var px:Float = panelX;
 		var py:Float = panelY;
 
+		// 折叠时高度只有标题栏
+		var PH:Int = panelCollapsed ? 44 : 396;
+		panelBg.loadGraphic(MobileUIStyle.roundRect(PW, PH, 16, 0xF00E1420));
 		panelBg.setPosition(px, py);
+
 		panelTitle.setPosition(px + 16, py + 12);
+		foldBtn.setPosition(px + PW - 40, py + 10);
+		foldTxt.setPosition(px + PW - 40, py + 12);
+		foldTxt.text = panelCollapsed ? "\u25B8" : "\u25BE";
 
-		arrowL.setPosition(px + 16, py + 48);
-		arrowLTxt.setPosition(px + 16, py + 48 + 3);
-		itemText.setPosition(px + 52, py + 50);
-		arrowR.setPosition(px + PW - 46, py + 48);
-		arrowRTxt.setPosition(px + PW - 46, py + 48 + 3);
+		var showBody:Bool = !panelCollapsed;
+		var body:Array<Dynamic> = [arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
+			posHead, posHeadTxt, nudgeL, nudgeU, nudgeD, nudgeR,
+			minusBg, minusTxt, sizeLabel, plusBg, plusTxt,
+			idleMinus, idlePlus, idleVal, pressMinus, pressPlus, pressVal,
+			screenBg, screenValue, saveBg, saveTxt, resetBg, resetTxt, backBg, backText];
+		for (o in body) if (o != null) o.visible = showBody;
+		if (!showBody) return;
 
-		// 微调四键：一个小十字
-		var cx:Float = px + PW * 0.5 - 18;
-		nudgeU.setPosition(cx, py + 92);
-		nudgeL.setPosition(cx - 26, py + 130);
-		nudgeR.setPosition(cx + 26, py + 130);
-		nudgeD.setPosition(cx, py + 168);
+		// 选项行
+		arrowL.setPosition(px + 16, py + 52);
+		arrowLTxt.setPosition(px + 16, py + 55);
+		itemText.setPosition(px + 52, py + 54);
+		arrowR.setPosition(px + PW - 46, py + 52);
+		arrowRTxt.setPosition(px + PW - 46, py + 55);
 
-		minusBg.setPosition(px + 20, py + 214);
-		minusTxt.setPosition(px + 20, py + 217);
-		sizeLabel.setPosition(px + 60, py + 218);
-		plusBg.setPosition(px + 168, py + 214);
-		plusTxt.setPosition(px + 168, py + 217);
+		// POSITION 折叠条
+		posHead.setPosition(px + 20, py + 94);
+		posHeadTxt.setPosition(px + 30, py + 101);
+		posHeadTxt.text = posExpanded ? "POSITION  \u25BE" : "POSITION  \u25B8";
 
-		screenBg.setPosition(px + 20, py + 254);
-		screenValue.setPosition(px + 20, py + 264);
+		// 方向键横排：左 ↓ ↑ →
+		var showNudge:Bool = posExpanded;
+		nudgeL.visible = nudgeU.visible = nudgeD.visible = nudgeR.visible = showNudge;
+		if (showNudge)
+		{
+			var bw:Float = 34;
+			var gap:Float = 6;
+			var total:Float = bw * 4 + gap * 3;
+			var bx:Float = px + (PW - total) * 0.5;
+			var by:Float = py + 130;
+			nudgeL.setPosition(bx, by);
+			nudgeD.setPosition(bx + bw + gap, by);
+			nudgeU.setPosition(bx + (bw + gap) * 2, by);
+			nudgeR.setPosition(bx + (bw + gap) * 3, by);
+		}
+
+		// SIZE
+		var sy0:Float = posExpanded ? py + 176 : py + 130;
+		minusBg.setPosition(px + 20, sy0);
+		minusTxt.setPosition(px + 20, sy0 + 3);
+		sizeLabel.setPosition(px + 60, sy0 + 4);
+		plusBg.setPosition(px + 168, sy0);
+		plusTxt.setPosition(px + 168, sy0 + 3);
+
+		// IDLE / PRESSED
+		var oy:Float = sy0 + 46;
+		idleMinus.setPosition(px + 150, oy);
+		idleVal.setPosition(px + 176, oy + 3);
+		idlePlus.setPosition(px + 216, oy);
+		pressMinus.setPosition(px + 150, oy + 30);
+		pressVal.setPosition(px + 176, oy + 33);
+		pressPlus.setPosition(px + 216, oy + 30);
+
+		// SCREEN
+		var cy:Float = oy + 62;
+		screenBg.setPosition(px + 20, cy);
+		screenValue.setPosition(px + 20, cy + 10);
+
+		// 底部三键
+		var by2:Float = cy + 48;
+		saveBg.setPosition(px + 20, by2);
+		saveTxt.setPosition(px + 20, by2 + 10);
+		resetBg.setPosition(px + 122, by2);
+		resetTxt.setPosition(px + 122, by2 + 10);
+		backBg.setPosition(px + 224, by2);
+		backText.setPosition(px + 224, by2 + 10);
 	}
 
-
-
-	// ---------------------------------------------------------------- 旧 UI（原样保留）
+	// ================================================================
+	// 悬浮窗式 UI：整块面板可以拖走，不再有"UI 挡住按钮"的问题
+	// ================================================================
 	function buildLegacyUI():Void
 	{
 		itemText = new FlxText(0, 60, FlxG.width, '');
@@ -400,7 +506,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var tapped:Bool = TouchUtil.justPressed;
 
 		// --- 拖动悬浮窗（按住标题栏）---
-		if (tapped && overlapsUI(panelTitle))
+		if (tapped && overlapsUI(panelTitle) && !overlapsUI(foldBtn))
 		{
 			panelDragging = true;
 			var tp = TouchUtil.touch;
@@ -431,6 +537,12 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// --- 点击各个控件 ---
 		if (tapped)
 		{
+			if (overlapsUI(foldBtn) || overlapsUI(foldTxt)) { panelCollapsed = !panelCollapsed; layoutPanel(); return; }
+			if (overlapsUI(posHead) || overlapsUI(posHeadTxt)) { posExpanded = !posExpanded; layoutPanel(); return; }
+			if (overlapsUI(idleMinus)) { changeAlpha(true, -5); return; }
+			if (overlapsUI(idlePlus)) { changeAlpha(true, 5); return; }
+			if (overlapsUI(pressMinus)) { changeAlpha(false, -5); return; }
+			if (overlapsUI(pressPlus)) { changeAlpha(false, 5); return; }
 			if (overlapsUI(backBg)) { exitAndSave(); return; }
 			if (overlapsUI(resetBg)) { resetLayout(); return; }
 			if (overlapsUI(saveBg)) { exitAndSave(); return; }
@@ -464,6 +576,22 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		p.put();
 		op.put();
 		return ok;
+	}
+
+	/** 调整判定区透明度（游戏内生效） */
+	function changeAlpha(idle:Bool, d:Int):Void
+	{
+		if (idle)
+		{
+			Options.hitboxAlphaIdle = Std.int(FlxMath.bound(Options.hitboxAlphaIdle + d, 0, 100));
+			if (idleVal != null) idleVal.text = Std.string(Options.hitboxAlphaIdle);
+		}
+		else
+		{
+			Options.hitboxAlphaPressed = Std.int(FlxMath.bound(Options.hitboxAlphaPressed + d, 0, 100));
+			if (pressVal != null) pressVal.text = Std.string(Options.hitboxAlphaPressed);
+		}
+		FlxG.sound.play(Paths.sound('menu/scroll'));
 	}
 
 	/** 微调选中按钮的位置 */
