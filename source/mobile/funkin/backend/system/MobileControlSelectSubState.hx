@@ -95,6 +95,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var holdY:Float = 0;
 	var panelsTucked:Bool = false;
 	var topTucked:Bool = false;
+	var leftTucked:Bool = false;
+	var rightTucked:Bool = false;
+	var topYBase:Map<FlxSprite, Float> = new Map();
 
 	// ===== 拖动 =====
 	var dragOffsetX:Float = 0;
@@ -492,6 +495,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 				{
 					sizedButton = b;
 					refreshSizeLabel();
+					panelsTucked = leftTucked = rightTucked = true;
 					tuckPanels(true);
 				}
 				holdingUI = false;
@@ -502,7 +506,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		{
 			if (holdingUI && panelsTucked)
 			{
-				panelsTucked = false;
+				panelsTucked = leftTucked = rightTucked = false;
 				tuckPanels(false);
 			}
 			holdingUI = false;
@@ -549,20 +553,36 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			bp.put();
 		}
 
+		var relX:Float = -1;
+		if (dragging)
+		{
+			var bpx = bindButton.getScreenPosition(null, ui);
+			relX = (bpx.x + bindButton.width * 0.5) / FlxG.width;
+			bpx.put();
+		}
+
 		var wantTop:Bool = dragging && relY >= 0 && relY < 0.18;
+		// 左下 / 右下互斥：按按钮在屏幕左右半边决定只躲哪一边
 		var wantBottom:Bool = dragging && relY >= 0 && relY > 0.80;
+		// 一次只能躲一边：看拖动中的按钮在屏幕左半还是右半
+		var wantLeft:Bool = wantBottom && relX >= 0 && relX < 0.5;
+		var wantRight:Bool = wantBottom && relX >= 0.5;
 
 		if (wantTop != topTucked)
 		{
 			topTucked = wantTop;
-			FlxTween.cancelTweensOf(topBar);
-			FlxTween.tween(topBar, {y: wantTop ? -topBar.height : 0}, 0.30, {ease: FlxEase.quartOut});
+			tuckTopBar(wantTop);
 		}
 
-		if (wantBottom != panelsTucked)
+		if (wantLeft != leftTucked)
 		{
-			panelsTucked = wantBottom;
-			tuckPanels(wantBottom);
+			leftTucked = wantLeft;
+			tuckLeft(wantLeft);
+		}
+		if (wantRight != rightTucked)
+		{
+			rightTucked = wantRight;
+			tuckRight(wantRight);
 		}
 	}
 
@@ -650,8 +670,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			if (idx < ghosts.length) g = ghosts[idx];
 			else
 			{
-				g = MobileUIStyle.ring(64, 3, C_CYAN);
-				g.blend = BlendMode.ADD;
+				// 直接用按钮自己的背景图做提示，不手绘圆环
+				g = new FlxSprite();
+				if (b.pixels != null) g.loadGraphic(b.pixels);
+				else if (b.graphic != null) g.loadGraphic(b.graphic.bitmap);
 				g.antialiasing = true;
 				ghostLayer.add(g);
 				ghosts.push(g);
@@ -665,10 +687,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			}
 
 			g.visible = true;
-			g.alpha = 0.75;
-			var d:Float = bw * 1.06;
-			g.scale.set(d / g.frameWidth, d / g.frameHeight);
-			g.setPosition(bx + (bw - d) * 0.5, by + (bh - d) * 0.5);
+			g.alpha = 0.5;
+			g.scale.set(b.scale.x, b.scale.y);
+			g.setPosition(bx, by);
 		});
 
 		// 多余的 ghost 藏起来
