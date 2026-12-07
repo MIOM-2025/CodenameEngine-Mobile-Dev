@@ -51,6 +51,20 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var reset:UIButton;
 	var tweenieShit:Float = 0;
 
+	// ===== 悬浮窗 =====
+	var panelBg:FlxSprite;
+	var panelTitle:FlxText;
+	var panelItems:Array<Dynamic> = [];
+	var panelX:Float = 0;
+	var panelY:Float = 0;
+	var panelDragging:Bool = false;
+	var panelGrabX:Float = 0;
+	var panelGrabY:Float = 0;
+	var nudgeL:FlxSprite;
+	var nudgeU:FlxSprite;
+	var nudgeD:FlxSprite;
+	var nudgeR:FlxSprite;
+
 	// ===== 新扁平 UI =====
 	var bgTint:FlxSprite;
 	var topBar:FlxSprite;
@@ -163,180 +177,149 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	}
 
 	// ---------------------------------------------------------------- 现代 UI
+	// ================================================================
+	// 悬浮窗式 UI：整块面板可以拖走，不再有"UI 挡住按钮"的问题
+	// ================================================================
 	function buildModernUI():Void
 	{
-		var W:Float = FlxG.width;
-		var H:Float = FlxG.height;
-		var font:String = Paths.font('Roboto-Regular.ttf');
+		var font:String = Paths.font("Roboto-Regular.ttf");
+		var PW:Int = 340;
+		var PH:Int = 300;
+		panelX = FlxG.width - PW - 24;
+		panelY = FlxG.height - PH - 24;
 
-		// 顶部条
-		topBar = new FlxSprite(0, 0).makeGraphic(Std.int(W), Std.int(H * 0.16), C_PANEL);
-		topBar.cameras = [ui];
-		add(topBar);
+		panelBg = MobileUIStyle.roundRectSprite(PW, PH, 16, 0xF00E1420);
+		panelBg.cameras = [ui];
+		add(panelBg);
 
-		// 标题 MOBILE / CONTROLS
-		titleA = new FlxText(Std.int(W * 0.024), Std.int(H * 0.062), 0, 'MOBILE ', 26);
-		titleA.setFormat(font, 26, C_TEXT, FlxTextAlign.LEFT);
-		titleA.updateHitbox();
-		titleA.cameras = [ui];
-		add(titleA);
+		// 标题（拖动区）
+		panelTitle = new FlxText(0, 0, PW - 20, "MOBILE CONTROLS", 18);
+		panelTitle.setFormat(font, 18, C_CYAN, FlxTextAlign.LEFT);
+		panelTitle.cameras = [ui];
+		add(panelTitle);
 
-		titleB = new FlxText(titleA.x + titleA.width, titleA.y, 0, 'CONTROLS', 26);
-		titleB.setFormat(font, 26, C_CYAN, FlxTextAlign.LEFT);
-		titleB.cameras = [ui];
-		add(titleB);
+		// 选项行
+		arrowL = MobileUIStyle.roundRectSprite(30, 30, 8, C_BTN);
+		arrowL.cameras = [ui]; add(arrowL);
+		arrowLTxt = new FlxText(0, 0, 30, "\u2039", 20);
+		arrowLTxt.setFormat(font, 20, C_MUTED, FlxTextAlign.CENTER);
+		arrowLTxt.cameras = [ui]; add(arrowLTxt);
 
-		// 右上角返回：长条 + 文字 "‹ BACK"
-		var bs:Int = 46;
-		var bw:Int = 118;
-		backBg = MobileUIStyle.roundRectSprite(bw, bs, 11, C_BTN);
-		backBg.setPosition(W - bw - Std.int(W * 0.024), Std.int(H * 0.045));
-		backBg.cameras = [ui];
-		add(backBg);
+		itemText = new FlxText(0, 0, PW - 100, "", 22);
+		itemText.setFormat(font, 22, C_TEXT, FlxTextAlign.CENTER);
+		itemText.cameras = [ui]; add(itemText);
 
-		backText = new FlxText(0, 0, bw, '\u2039 BACK', 15);
-		backText.setFormat(font, 15, C_MUTED, FlxTextAlign.CENTER);
-		backText.setPosition(backBg.x, backBg.y + (bs - 20) * 0.5);
-		backText.cameras = [ui];
-		add(backText);
+		arrowR = MobileUIStyle.roundRectSprite(30, 30, 8, C_BTN);
+		arrowR.cameras = [ui]; add(arrowR);
+		arrowRTxt = new FlxText(0, 0, 30, "\u203A", 20);
+		arrowRTxt.setFormat(font, 20, C_MUTED, FlxTextAlign.CENTER);
+		arrowRTxt.cameras = [ui]; add(arrowRTxt);
 
-		// 重置 / 保存
-		resetBg = MobileUIStyle.roundRectSprite(bs, bs, 11, C_BTN);
-		resetBg.setPosition(backBg.x - bs - 10, backBg.y);
-		resetBg.cameras = [ui];
-		add(resetBg);
+		// 位置微调行
+		nudgeL = makeBtn("\u2190"); nudgeU = makeBtn("\u2191");
+		nudgeD = makeBtn("\u2193"); nudgeR = makeBtn("\u2192");
 
-		resetTxt = MobileUIStyle.resetIcon(24, C_MUTED);
-		resetTxt.setPosition(resetBg.x + (bs - 24) * 0.5, resetBg.y + (bs - 24) * 0.5);
-		resetTxt.cameras = [ui];
-		add(resetTxt);
+		// SIZE 行
+		minusBg = MobileUIStyle.roundRectSprite(34, 34, 9, C_BTN);
+		minusBg.cameras = [ui]; add(minusBg);
+		minusTxt = new FlxText(0, 0, 34, "\u2212", 20);
+		minusTxt.setFormat(font, 20, C_TEXT, FlxTextAlign.CENTER);
+		minusTxt.cameras = [ui]; add(minusTxt);
 
-		saveBg = MobileUIStyle.roundRectSprite(bs, bs, 11, C_BTN);
-		saveBg.setPosition(resetBg.x - bs - 10, backBg.y);
-		saveBg.cameras = [ui];
-		add(saveBg);
-
-		saveTxt = MobileUIStyle.checkIcon(24, C_MUTED);
-		saveTxt.setPosition(saveBg.x + (bs - 24) * 0.5, saveBg.y + (bs - 24) * 0.5);
-		saveTxt.cameras = [ui];
-		add(saveTxt);
-
-		// 选项条
-		var midX:Float = W * 0.5;
-		// 中间的选择文字改用普通文本（不再是位图字体）
-		itemText = new FlxText(0, H * 0.20, W, '', 36);
-		itemText.setFormat(font, 36, C_TEXT, FlxTextAlign.CENTER);
-		itemText.cameras = [ui];
-		add(itemText);
-
-		var asz:Int = 38;
-		arrowL = makeArrowBtn(midX - PANEL_WIDTH * 0.5, H * 0.205, asz);
-		arrowLTxt = makeArrowGlyph(arrowL.x, arrowL.y, asz, '\u2039');
-		arrowR = makeArrowBtn(midX + PANEL_WIDTH * 0.5 - asz, H * 0.205, asz);
-		arrowRTxt = makeArrowGlyph(arrowR.x, arrowR.y, asz, '\u203A');
-
-		// 圆点指示
-		var n:Int = options.length;
-		var dotTotal:Float = n * 12 - 6;
-		for (i in 0...n)
-		{
-			var d = MobileUIStyle.circle(7, 0xFF22304A);
-			d.setPosition(midX - dotTotal * 0.5 + i * 12, itemText.y + 52);
-			d.cameras = [ui];
-			add(d);
-			dots.push(d);
-		}
-
-		// 选中光晕
-		selHalo = MobileUIStyle.ring(110, 4, C_CYAN);
-		selHalo.alpha = 0;
-		selHalo.blend = BlendMode.ADD;
-		selHalo.cameras = [ui];
-		add(selHalo);
-
-		// 底部：SIZE 面板
-		sizeBg = MobileUIStyle.roundRectSprite(258, 58, 14, C_PANEL);
-		sizeBg.setPosition(W * 0.024, H - 92);
-		sizeBg.cameras = [ui];
-		add(sizeBg);
-
-		sizeLabel = new FlxText(0, 0, 150, 'SIZE 100%', 18);
+		sizeLabel = new FlxText(0, 0, 100, "100%", 18);
 		sizeLabel.setFormat(font, 18, C_TEXT, FlxTextAlign.CENTER);
-		sizeLabel.setPosition(sizeBg.x + 54, sizeBg.y + 17);
-		sizeLabel.cameras = [ui];
-		add(sizeLabel);
+		sizeLabel.cameras = [ui]; add(sizeLabel);
 
-		minusBg = MobileUIStyle.roundRectSprite(42, 42, 12, C_BTN);
-		minusBg.setPosition(sizeBg.x + 8, sizeBg.y + 8);
-		minusBg.cameras = [ui];
-		add(minusBg);
-		minusTxt = makeArrowGlyph(minusBg.x, minusBg.y, 42, '\u2212');
+		plusBg = MobileUIStyle.roundRectSprite(34, 34, 9, C_BTN);
+		plusBg.cameras = [ui]; add(plusBg);
+		plusTxt = new FlxText(0, 0, 34, "+", 20);
+		plusTxt.setFormat(font, 20, C_TEXT, FlxTextAlign.CENTER);
+		plusTxt.cameras = [ui]; add(plusTxt);
 
-		plusBg = MobileUIStyle.roundRectSprite(42, 42, 12, C_BTN);
-		plusBg.setPosition(sizeBg.x + 258 - 50, sizeBg.y + 8);
-		plusBg.cameras = [ui];
-		add(plusBg);
-		plusTxt = makeArrowGlyph(plusBg.x, plusBg.y, 42, '+');
+		// SCREEN 行
+		screenBg = MobileUIStyle.roundRectSprite(PW - 40, 40, 10, C_BTN);
+		screenBg.cameras = [ui]; add(screenBg);
+		screenValue = new FlxText(0, 0, PW - 40, "SCREEN: WINDOW", 15);
+		screenValue.setFormat(font, 15, C_CYAN, FlxTextAlign.CENTER);
+		screenValue.cameras = [ui]; add(screenValue);
 
-		// 底部：SCREEN 面板
-		screenBg = MobileUIStyle.roundRectSprite(196, 58, 14, C_PANEL);
-		screenBg.setPosition(W - 196 - W * 0.024, H - 92);
-		screenBg.cameras = [ui];
-		add(screenBg);
+		// 底部三个按钮
+		var bw:Int = 96;
+		saveBg = MobileUIStyle.roundRectSprite(bw, 38, 9, 0xFF1B4B2E);
+		saveBg.cameras = [ui]; add(saveBg);
+		saveTxt = new FlxText(0, 0, bw, "SAVE", 15);
+		saveTxt.setFormat(font, 15, C_GREEN, FlxTextAlign.CENTER);
+		saveTxt.cameras = [ui]; add(saveTxt);
 
-		screenLabel = new FlxText(0, 0, 160, 'SCREEN', 13);
-		screenLabel.setFormat(font, 13, C_MUTED, FlxTextAlign.LEFT);
-		screenLabel.setPosition(screenBg.x + 18, screenBg.y + 9);
-		screenLabel.cameras = [ui];
-		add(screenLabel);
+		resetBg = MobileUIStyle.roundRectSprite(bw, 38, 9, 0xFF4B2E1B);
+		resetBg.cameras = [ui]; add(resetBg);
+		resetTxt = new FlxText(0, 0, bw, "RESET", 15);
+		resetTxt.setFormat(font, 15, C_AMBER, FlxTextAlign.CENTER);
+		resetTxt.cameras = [ui]; add(resetTxt);
 
-		screenValue = new FlxText(0, 0, 160, '16:9', 18);
-		screenValue.setFormat(font, 18, C_CYAN, FlxTextAlign.LEFT);
-		screenValue.setPosition(screenBg.x + 18, screenBg.y + 27);
-		screenValue.cameras = [ui];
-		add(screenValue);
+		backBg = MobileUIStyle.roundRectSprite(bw, 38, 9, 0xFF4B1B22);
+		backBg.cameras = [ui]; add(backBg);
+		backText = new FlxText(0, 0, bw, "EXIT", 15);
+		backText.setFormat(font, 15, C_PINK, FlxTextAlign.CENTER);
+		backText.cameras = [ui]; add(backText);
 
-		// 底部提示
-		hint = new FlxText(0, H - 26, W, 'DRAG TO MOVE  ·  TAP TO SELECT  ·  +/- SIZE  ·  SCREEN MODE', 11);
-		hint.setFormat(font, 11, 0xFF41506B, FlxTextAlign.CENTER);
-		hint.cameras = [ui];
-		add(hint);
+		buildPanelList();
+		layoutPanel();
 
-		// 轮廓提示层：永远在面板之上
-		ghostLayer = new FlxTypedGroup<FlxSprite>();
-		ghostLayer.cameras = [ui];
-		add(ghostLayer);
-
-		// 统一开启抗锯齿（文字和圆角边缘不再毛糙）
-		var aaList:Array<Dynamic> = [topBar, titleA, titleB, backBg, backText, arrowL, arrowR, arrowLTxt, arrowRTxt,
-			itemText, sizeBg, sizeLabel, minusBg, plusBg, minusTxt, plusTxt,
-			screenBg, screenLabel, screenValue, hint, selHalo, resetBg, resetTxt, saveBg, saveTxt];
-		for (d in dots) aaList.push(d);
-		for (o in aaList)
-		{
-			if (o == null) continue;
-			Reflect.setProperty(o, 'antialiasing', true);
-		}
+		// 抗锯齿
+		for (o in panelItems)
+			if (o != null) Reflect.setProperty(o, "antialiasing", true);
 	}
 
-	function makeArrowBtn(x:Float, y:Float, sz:Int):FlxSprite
+	function makeBtn(ch:String):FlxSprite
 	{
-		var s = MobileUIStyle.roundRectSprite(sz, sz, 9, C_BTN);
-		s.setPosition(x, y);
-		s.cameras = [ui];
-		add(s);
-		return s;
+		var b = MobileUIStyle.roundRectSprite(34, 34, 9, C_BTN);
+		b.cameras = [ui]; add(b);
+		return b;
 	}
 
-	function makeArrowGlyph(x:Float, y:Float, sz:Int, ch:String):FlxText
+	/** 面板里所有元素，移动面板时一起动 */
+	function buildPanelList():Void
 	{
-		var t = new FlxText(0, 0, sz, ch, 20);
-		t.setFormat(Paths.font('Roboto-Regular.ttf'), 20, C_MUTED, FlxTextAlign.CENTER);
-		t.setPosition(x, y + (sz - 26) * 0.5);
-		t.cameras = [ui];
-		add(t);
-		return t;
+		panelItems = [panelBg, panelTitle, arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
+			nudgeL, nudgeU, nudgeD, nudgeR, minusBg, minusTxt, sizeLabel, plusBg, plusTxt,
+			screenBg, screenValue, saveBg, saveTxt, resetBg, resetTxt, backBg, backText];
 	}
+
+	/** 按 panelX/panelY 摆放所有元素 */
+	function layoutPanel():Void
+	{
+		var PW:Int = 340;
+		var px:Float = panelX;
+		var py:Float = panelY;
+
+		panelBg.setPosition(px, py);
+		panelTitle.setPosition(px + 16, py + 12);
+
+		arrowL.setPosition(px + 16, py + 48);
+		arrowLTxt.setPosition(px + 16, py + 48 + 3);
+		itemText.setPosition(px + 52, py + 50);
+		arrowR.setPosition(px + PW - 46, py + 48);
+		arrowRTxt.setPosition(px + PW - 46, py + 48 + 3);
+
+		// 微调四键：一个小十字
+		var cx:Float = px + PW * 0.5 - 18;
+		nudgeU.setPosition(cx, py + 92);
+		nudgeL.setPosition(cx - 40, py + 130);
+		nudgeR.setPosition(cx + 40, py + 130);
+		nudgeD.setPosition(cx, py + 168);
+
+		minusBg.setPosition(px + 20, py + 214);
+		minusTxt.setPosition(px + 20, py + 217);
+		sizeLabel.setPosition(px + 60, py + 218);
+		plusBg.setPosition(px + 168, py + 214);
+		plusTxt.setPosition(px + 168, py + 217);
+
+		screenBg.setPosition(px + 20, py + 254);
+		screenValue.setPosition(px + 20, py + 264);
+	}
+
+
 
 	// ---------------------------------------------------------------- 旧 UI（原样保留）
 	function buildLegacyUI():Void
@@ -416,36 +399,80 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	{
 		var tapped:Bool = TouchUtil.justPressed;
 
-		if (tapped && TouchUtil.overlaps(backBg, ui))
+		// --- 拖动悬浮窗（按住标题栏）---
+		if (tapped && overlapsUI(panelTitle))
 		{
-			FlxG.sound.play(Paths.sound('menu/cancel'));
-			exitAndSave();
-			return;
+			panelDragging = true;
+			var tp = TouchUtil.touch;
+			if (tp != null)
+			{
+				var p = tp.getScreenPosition();
+				panelGrabX = p.x - panelX;
+				panelGrabY = p.y - panelY;
+				p.put();
+			}
 		}
-		if (tapped && TouchUtil.overlaps(saveBg, ui))
-		{
-			exitAndSave();
-			return;
-		}
-		if (tapped && TouchUtil.overlaps(resetBg, ui))
-		{
-			resetLayout();
-			return;
-		}
-		if (tapped && TouchUtil.overlaps(arrowL, ui)) changeOption(-1);
-		if (tapped && TouchUtil.overlaps(arrowR, ui)) changeOption(1);
-		if (tapped && TouchUtil.overlaps(screenBg, ui)) cycleScreenMode();
-		if (tapped && TouchUtil.overlaps(minusBg, ui)) changeSize(-1);
-		if (tapped && TouchUtil.overlaps(plusBg, ui)) changeSize(1);
 
+		if (panelDragging && TouchUtil.pressed)
+		{
+			var tp2 = TouchUtil.touch;
+			if (tp2 != null)
+			{
+				var p2 = tp2.getScreenPosition();
+				panelX = FlxMath.bound(p2.x - panelGrabX, 0, FlxG.width - 340);
+				panelY = FlxMath.bound(p2.y - panelGrabY, 0, FlxG.height - 300);
+				p2.put();
+				layoutPanel();
+			}
+		}
+
+		if (TouchUtil.justReleased) panelDragging = false;
+
+		// --- 点击各个控件 ---
+		if (tapped)
+		{
+			if (overlapsUI(backBg)) { exitAndSave(); return; }
+			if (overlapsUI(resetBg)) { resetLayout(); return; }
+			if (overlapsUI(saveBg)) { exitAndSave(); return; }
+			if (overlapsUI(arrowL)) changeOption(-1);
+			if (overlapsUI(arrowR)) changeOption(1);
+			if (overlapsUI(minusBg)) changeSize(-1);
+			if (overlapsUI(plusBg)) changeSize(1);
+			if (overlapsUI(screenBg)) cycleScreenMode();
+			if (overlapsUI(nudgeL)) nudge(-2, 0);
+			if (overlapsUI(nudgeR)) nudge(2, 0);
+			if (overlapsUI(nudgeU)) nudge(0, -2);
+			if (overlapsUI(nudgeD)) nudge(0, 2);
+		}
+
+		// --- 拖动触控按钮 ---
 		if (options[curOption] == 'Pad-Custom' || options[curOption] == 'Pad-Extra')
 			handleButtonEditing();
 
-		updateLongPress(elapsed);
-		updatePanelTuck();
-		updateGhosts();
-		updateHalo();
 		tweenieShit += 180 * elapsed;
+	}
+
+	/** 触控点是否落在某个 UI 元素上 */
+	function overlapsUI(o:Dynamic):Bool
+	{
+		if (o == null) return false;
+		var tp = TouchUtil.touch;
+		if (tp == null) return false;
+		var p = tp.getScreenPosition();
+		var op = o.getScreenPosition(null, ui);
+		var ok:Bool = p.x >= op.x && p.x <= op.x + o.width && p.y >= op.y && p.y <= op.y + o.height;
+		p.put();
+		op.put();
+		return ok;
+	}
+
+	/** 微调选中按钮的位置 */
+	function nudge(dx:Float, dy:Float):Void
+	{
+		if (sizedButton == null) return;
+		sizedButton.x += dx;
+		sizedButton.y += dy;
+		sizedButton.centerBounds();
 	}
 
 	function updateLegacy(elapsed:Float):Void
@@ -463,56 +490,6 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	 * 长按穿透：UI 面板盖住按钮时，按住 0.8 秒选中下面的按钮。
 	 * 单击仍然正常操作 UI。
 	 */
-	function updateLongPress(elapsed:Float):Void
-	{
-		if (TouchUtil.justPressed)
-		{
-			var overUI:Bool = (sizeBg != null && TouchUtil.overlaps(sizeBg, ui))
-				|| (screenBg != null && TouchUtil.overlaps(screenBg, ui));
-
-			if (overUI)
-			{
-				holdingUI = true;
-				holdTime = 0;
-				var tp = TouchUtil.touch;
-				if (tp != null)
-				{
-					var p = tp.getScreenPosition();
-					holdX = p.x;
-					holdY = p.y;
-					p.put();
-				}
-			}
-		}
-
-		if (holdingUI && TouchUtil.pressed)
-		{
-			holdTime += elapsed;
-			if (holdTime >= 0.5)
-			{
-				var b = pickButtonAtPoint(holdX, holdY);
-				if (b != null)
-				{
-					sizedButton = b;
-					refreshSizeLabel();
-					panelsTucked = leftTucked = rightTucked = true;
-					tuckPanels(true);
-				}
-				holdingUI = false;
-			}
-		}
-
-		if (TouchUtil.justReleased)
-		{
-			if (holdingUI && panelsTucked)
-			{
-				panelsTucked = leftTucked = rightTucked = false;
-				tuckPanels(false);
-			}
-			holdingUI = false;
-			holdTime = 0;
-		}
-	}
 
 	/** 按屏幕坐标找最上层的触控按钮 */
 	function pickButtonAtPoint(x:Float, y:Float):TouchButton
@@ -540,200 +517,21 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	}
 
 	/** 拖动靠近顶部/底部时，对应面板先快后慢让开 */
-	function updatePanelTuck():Void
-	{
-		if (!MODERN_UI || topBar == null) return;
-
-		var dragging:Bool = buttonBinded && bindButton != null;
-		var relY:Float = -1;
-		if (dragging)
-		{
-			var bp = bindButton.getScreenPosition(null, ui);
-			relY = (bp.y + bindButton.height * 0.5) / FlxG.height;
-			bp.put();
-		}
-
-		var relX:Float = -1;
-		if (dragging)
-		{
-			var bpx = bindButton.getScreenPosition(null, ui);
-			relX = (bpx.x + bindButton.width * 0.5) / FlxG.width;
-			bpx.put();
-		}
-
-		var wantTop:Bool = dragging && relY >= 0 && relY < 0.18;
-		// 左下 / 右下互斥：按按钮在屏幕左右半边决定只躲哪一边
-		var wantBottom:Bool = dragging && relY >= 0 && relY > 0.80;
-		// 一次只能躲一边：看拖动中的按钮在屏幕左半还是右半
-		var wantLeft:Bool = wantBottom && relX >= 0 && relX < 0.5;
-		var wantRight:Bool = wantBottom && relX >= 0.5;
-
-		if (wantTop != topTucked)
-		{
-			topTucked = wantTop;
-			tuckTopBar(wantTop);
-		}
-
-		if (wantLeft != leftTucked)
-		{
-			leftTucked = wantLeft;
-			tuckLeft(wantLeft);
-		}
-		if (wantRight != rightTucked)
-		{
-			rightTucked = wantRight;
-			tuckRight(wantRight);
-		}
-	}
 
 	/**
 	 * 左下（SIZE）往左移出、右下（SCREEN）往右移出，两者互不影响，
 	 * 松手各自用同样的先快后慢曲线回来。
 	 */
-	function tuckPanels(tuck:Bool):Void
-	{
-		if (!MODERN_UI || sizeBg == null) return;
-		tuckLeft(tuck);
-		tuckRight(tuck);
-	}
 
 	/** 导航栏和它的三个按钮是一体的，必须一起移动 */
-	function tuckTopBar(tuck:Bool):Void
-	{
-		var offY:Float = tuck ? -(FlxG.height * 0.2) : 0;
-		var barList:Array<Dynamic> = [topBar, titleA, titleB, resetBg, resetTxt, saveBg, saveTxt, backBg, backText];
 
-		for (o in barList)
-		{
-			if (o == null) continue;
 
-			if (o == topBar)
-			{
-				FlxTween.cancelTweensOf(o);
-				FlxTween.tween(o, {y: tuck ? -topBar.height : 0}, 0.30, {ease: FlxEase.quartOut});
-				continue;
-			}
-
-			if (!topYBase.exists(o))
-				topYBase.set(o, o.y);
-			var by:Float = topYBase.get(o);
-			FlxTween.cancelTweensOf(o);
-			FlxTween.tween(o, {y: by + offY}, 0.30, {ease: FlxEase.quartOut});
-		}
-	}
-
-	function tuckLeft(tuck:Bool):Void
-	{
-		if (sizeBg == null) return;
-		var off:Float = tuck ? -(sizeBg.width + 40) : 0;
-
-		if (leftObj == null)
-			leftObj = [sizeBg, minusBg, plusBg, sizeLabel, minusTxt, plusTxt];
-
-		var i:Int = 0;
-		for (o in leftObj)
-		{
-			if (o != null)
-			{
-				if (!leftBase.exists(i)) leftBase.set(i, o.x);
-				var base:Float = leftBase.get(i);
-				FlxTween.cancelTweensOf(o);
-				FlxTween.tween(o, {x: base + off}, 0.30, {ease: FlxEase.quartOut});
-			}
-			i++;
-		}
-	}
-
-	function tuckRight(tuck:Bool):Void
-	{
-		if (screenBg == null) return;
-		var off:Float = tuck ? (FlxG.width - screenBg.x + 40) : 0;
-
-		if (rightObj == null)
-			rightObj = [screenBg, screenLabel, screenValue];
-
-		var i:Int = 0;
-		for (o in rightObj)
-		{
-			if (o != null)
-			{
-				if (!rightBase.exists(i)) rightBase.set(i, o.x);
-				var base:Float = rightBase.get(i);
-				FlxTween.cancelTweensOf(o);
-				FlxTween.tween(o, {x: base + off}, 0.30, {ease: FlxEase.quartOut});
-			}
-			i++;
-		}
-	}
 
 	/**
 	 * 按钮被底部面板/顶栏盖住时，在面板之上画一个半透明圆环提示：
 	 * 圈明显、中间暗淡，告诉玩家"真正的按钮在 UI 底下"。
 	 */
-	function updateGhosts():Void
-	{
-		if (!MODERN_UI || ghostLayer == null || control == null || control.touchPad == null) return;
 
-		var idx:Int = 0;
-		var topEdge:Float = FlxG.height * 0.16;
-		var bottomEdge:Float = FlxG.height * 0.78;
-
-		control.touchPad.forEachAlive((b:TouchButton) ->
-		{
-			if (b == null || !b.visible || !b.active) return;
-
-			var bp = b.getScreenPosition(null, ui);
-			var by:Float = bp.y;
-			var bh:Float = b.height;
-			var bx:Float = bp.x;
-			var bw:Float = b.width;
-			bp.put();
-
-			var covered:Bool = (by + bh > bottomEdge) || (by < topEdge);
-
-			var g:FlxSprite = null;
-			if (idx < ghosts.length) g = ghosts[idx];
-			else
-			{
-				// 直接用按钮自己的背景图做提示，不手绘圆环
-				g = new FlxSprite();
-				if (b.pixels != null) g.loadGraphic(b.pixels);
-				else if (b.graphic != null) g.loadGraphic(b.graphic.bitmap);
-				g.antialiasing = true;
-				ghostLayer.add(g);
-				ghosts.push(g);
-			}
-			idx++;
-
-			if (!covered)
-			{
-				g.visible = false;
-				return;
-			}
-
-			g.visible = true;
-			g.alpha = 0.5;
-			g.scale.set(b.scale.x, b.scale.y);
-			g.setPosition(bx, by);
-		});
-
-		// 多余的 ghost 藏起来
-		for (i in idx...ghosts.length) ghosts[i].visible = false;
-	}
-
-	function updateHalo():Void
-	{
-		if (selHalo == null) return;
-		if (sizedButton == null || !sizedButton.visible)
-		{
-			selHalo.alpha = 0;
-			return;
-		}
-		selHalo.alpha = 0.55;
-		var d:Float = sizedButton.width * 1.28;
-		selHalo.scale.set(d / selHalo.frameWidth, d / selHalo.frameHeight);
-		selHalo.setPosition(sizedButton.x + (sizedButton.width - d) * 0.5, sizedButton.y + (sizedButton.height - d) * 0.5);
-	}
 
 	// ---------------------------------------------------------------- 按钮编辑
 	function handleButtonEditing():Void
@@ -852,7 +650,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	function refreshSizeLabel():Void
 	{
 		if (sizeLabel == null) return;
-		sizeLabel.text = 'SIZE ' + Math.round(currentSizeFactor() * 100) + '%';
+		sizeLabel.text = Math.round(currentSizeFactor() * 100) + '%';
 	}
 
 	// ---------------------------------------------------------------- 屏幕模式
@@ -930,7 +728,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (curOption < 0) curOption = options.length - 1;
 		if (curOption >= options.length) curOption = 0;
 
-		if (MODERN_UI)
+		if (MODERN_UI && dots.length > 0)
 		{
 			for (i in 0...dots.length) dots[i].color = (i == curOption) ? C_CYAN : 0xFF22304A;
 		}
@@ -943,12 +741,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	function setOptionText():Void
 	{
 		itemText.text = options[curOption].replace('-', ' ');
-		if (MODERN_UI)
-		{
-			itemText.x = 0;
-			itemText.fieldWidth = FlxG.width;
-		}
-		else itemText.updateHitbox();
+		if (!MODERN_UI) itemText.updateHitbox();
 	}
 
 	function updatePosText()
