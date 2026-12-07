@@ -101,22 +101,65 @@ class MobileData
 
 	private static function setDefaultMap(folder:String, map:Map<String, TouchButtonsData>)
 	{
-		for (file in readDirectory(folder))
+		for (name in listTemplates(folder))
 		{
-			if (Path.extension(file) == 'json')
+			var file = Path.join([folder, name]);
+			if (!Assets.exists(file)) continue;
+			try
 			{
-				file = Path.join([folder, Path.withoutDirectory(file)]);
 				var str = Assets.getText(file);
 				var json:TouchButtonsData = cast Json.parse(str);
-				var mapKey:String = Path.withoutDirectory(Path.withoutExtension(file));
-				map.set(mapKey, json);
+				map.set(Path.withoutExtension(name), json);
+			}
+			catch (e:Dynamic)
+			{
+				trace("Failed to load touch template: " + file);
 			}
 		}
 	}
 
+	/**
+	 * 列出模板文件。
+	 * 不能用 Assets.list()：它会遍历 ModsFolderLibrary 去读 mods 目录，
+	 * Android 上目录无效时直接抛 "Invalid directory"，把启动打死。
+	 * 先尝试安全枚举，失败则退回内置清单。
+	 */
+	private static function listTemplates(folder:String):Array<String>
+	{
+		var out:Array<String> = [];
+
+		try
+		{
+			for (f in Assets.list())
+				if (f.startsWith(folder) && Path.extension(f) == "json")
+					out.push(Path.withoutDirectory(f));
+		}
+		catch (e:Dynamic) {}
+
+		if (out.length == 0)
+		{
+			if (folder.indexOf("DPadModes") >= 0)
+				out = ["LEFT_FULL.json", "LEFT_RIGHT.json", "RIGHT_FULL.json", "UP_DOWN.json"];
+			else if (folder.indexOf("ActionModes") >= 0)
+				out = ["A.json", "A_B.json", "A_B_C.json", "A_B_C_D_V_X_Y_Z.json", "A_B_C_X_Y_Z.json",
+					   "A_B_M_E.json", "A_B_X_Y.json", "B.json", "B_C.json", "P.json", "Z.json"];
+		}
+
+		return out;
+	}
+
 	private static function readDirectory(path:String):Array<String>
 	{
-		var filteredList:Array<String> = Assets.list().filter(f -> f.startsWith(path));
+		// 与 listTemplates 一样：Assets.list() 在 Android 上可能因 mods 目录无效而抛异常
+		var filteredList:Array<String> = [];
+		try
+		{
+			filteredList = Assets.list().filter(f -> f.startsWith(path));
+		}
+		catch (e:Dynamic)
+		{
+			return [];
+		}
 		var results:Array<String> = [];
 		for (i in filteredList.copy())
 		{
