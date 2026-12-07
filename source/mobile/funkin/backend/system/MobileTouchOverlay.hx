@@ -46,10 +46,27 @@ class MobileTouchOverlay
 	static function ensureContainer():Void
 	{
 		if (container != null) return;
+
 		container = new Sprite();
 		container.mouseEnabled = false;
 		container.mouseChildren = false;
-		if (Main.instance != null) Main.instance.addChild(container);
+
+		// 优先挂到 Main（Flixel 内容的父级，图层在 Flixel 之上），再退回 stage
+		if (Main.instance != null)
+		{
+			Main.instance.addChild(container);
+			trace('[MobileTouchOverlay] mounted on Main.instance');
+		}
+		else if (FlxG.stage != null)
+		{
+			FlxG.stage.addChild(container);
+			trace('[MobileTouchOverlay] mounted on FlxG.stage (fallback)');
+		}
+		else
+		{
+			trace('[MobileTouchOverlay] NO STAGE — overlay disabled');
+			container = null;
+		}
 	}
 
 	/** 为一个按钮登记视觉副本 */
@@ -62,13 +79,18 @@ class MobileTouchOverlay
 		for (e in entries) if (e.btn == b) return;
 
 		var bd:BitmapData = compose(b);
-		if (bd == null) return;
+		if (bd == null)
+		{
+			trace('[MobileTouchOverlay] compose FAILED for ' + b.tag);
+			return;
+		}
 
 		var bmp:Bitmap = new Bitmap(bd);
 		bmp.smoothing = true;
 		container.addChild(bmp);
 
 		entries.push({btn: b, bmp: bmp, base: bd.width});
+		trace('[MobileTouchOverlay] tracked ' + b.tag + ' ' + bd.width + 'x' + bd.height);
 	}
 
 	/**

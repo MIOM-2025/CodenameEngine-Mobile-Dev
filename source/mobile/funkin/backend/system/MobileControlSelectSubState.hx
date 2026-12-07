@@ -305,8 +305,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// 微调四键：一个小十字
 		var cx:Float = px + PW * 0.5 - 18;
 		nudgeU.setPosition(cx, py + 92);
-		nudgeL.setPosition(cx - 40, py + 130);
-		nudgeR.setPosition(cx + 40, py + 130);
+		nudgeL.setPosition(cx - 26, py + 130);
+		nudgeR.setPosition(cx + 26, py + 130);
 		nudgeD.setPosition(cx, py + 168);
 
 		minusBg.setPosition(px + 20, py + 214);
