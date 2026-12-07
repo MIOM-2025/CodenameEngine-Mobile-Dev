@@ -8,6 +8,7 @@ import flixel.group.FlxSpriteGroup;
 import flixel.util.FlxSignal.FlxTypedSignal;
 import openfl.display.BitmapData;
 import openfl.utils.Assets;
+import mobile.funkin.backend.system.MobileTouchOverlay;
 
 /**
  * ...
@@ -131,8 +132,19 @@ class TouchPad extends MobileInputManager implements IMobileControls
         MobileData.save.flush();
     }
 	
+	override public function update(elapsed:Float):Void
+	{
+		super.update(elapsed);
+		#if TOUCH_CONTROLS
+		MobileTouchOverlay.sync();
+		#end
+	}
+
 	override public function destroy()
 	{
+		#if TOUCH_CONTROLS
+		MobileTouchOverlay.clear();
+		#end
 		super.destroy();
 
 		for (fieldName in Reflect.fields(this))
@@ -229,6 +241,10 @@ class TouchPad extends MobileInputManager implements IMobileControls
 			button.indicateStatus();
 			button.parentAlpha = button.alpha;
 		}
+
+		#if TOUCH_CONTROLS
+		MobileTouchOverlay.track(button);
+		#end
 
 		return button;
 	}

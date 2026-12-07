@@ -88,6 +88,83 @@ class MobileUIStyle
 		return s;
 	}
 
+	/** 画一条粗线（Bresenham + 圆点） */
+	static function line(bmp:BitmapData, x1:Float, y1:Float, x2:Float, y2:Float, thickness:Float, color:FlxColor):Void
+	{
+		var dx:Float = x2 - x1;
+		var dy:Float = y2 - y1;
+		var len:Int = Std.int(Math.max(Math.abs(dx), Math.abs(dy)));
+		if (len <= 0) return;
+		var r:Float = thickness * 0.5;
+
+		for (i in 0...len + 1)
+		{
+			var t:Float = i / len;
+			var px:Float = x1 + dx * t;
+			var py:Float = y1 + dy * t;
+			var ri:Int = Std.int(r);
+			for (ox in -ri...ri + 1)
+				for (oy in -ri...ri + 1)
+				{
+					var d:Float = ox * ox + oy * oy;
+					if (d > r * r) continue;
+					var ix:Int = Std.int(px) + ox;
+					var iy:Int = Std.int(py) + oy;
+					if (ix < 0 || iy < 0 || ix >= bmp.width || iy >= bmp.height) continue;
+					bmp.setPixel32(ix, iy, color);
+				}
+		}
+	}
+
+	/** 对勾图标（保存键） */
+	public static function checkIcon(size:Int, color:FlxColor = 0xFFE6EDF6):FlxSprite
+	{
+		var bmp:BitmapData = new BitmapData(size, size, true, 0x00000000);
+		var t:Float = size * 0.11;
+		line(bmp, size * 0.24, size * 0.52, size * 0.43, size * 0.72, t, color);
+		line(bmp, size * 0.43, size * 0.72, size * 0.78, size * 0.28, t, color);
+		var s = new FlxSprite();
+		s.loadGraphic(bmp);
+		s.antialiasing = true;
+		return s;
+	}
+
+	/** 重置图标（圆圈 + 箭头） */
+	public static function resetIcon(size:Int, color:FlxColor = 0xFFE6EDF6):FlxSprite
+	{
+		var bmp:BitmapData = new BitmapData(size, size, true, 0x00000000);
+		var cx:Float = size * 0.5;
+		var cy:Float = size * 0.5;
+		var rad:Float = size * 0.30;
+		var thick:Float = size * 0.11;
+
+		// 圆环（留个缺口）
+		var startDeg:Float = -60;
+		var endDeg:Float = 300;
+		var steps:Int = Std.int((endDeg - startDeg) * 2);
+		for (i in 0...steps)
+		{
+			var deg:Float = startDeg + (endDeg - startDeg) * i / steps;
+			var a:Float = deg * Math.PI / 180;
+			var px:Float = cx + Math.cos(a) * rad;
+			var py:Float = cy + Math.sin(a) * rad;
+			line(bmp, px, py, px, py, thick, color);
+		}
+
+		// 箭头（缺口处的三角）
+		var a2:Float = endDeg * Math.PI / 180;
+		var ax:Float = cx + Math.cos(a2) * rad;
+		var ay:Float = cy + Math.sin(a2) * rad;
+		var as:Float = size * 0.13;
+		line(bmp, ax, ay, ax - as, ay - as * 0.2, thick, color);
+		line(bmp, ax, ay, ax + as * 0.15, ay + as, thick, color);
+
+		var s = new FlxSprite();
+		s.loadGraphic(bmp);
+		s.antialiasing = true;
+		return s;
+	}
+
 	/** 圆环（用于选中光晕） */
 	public static function ring(diameter:Int, thickness:Int, color:FlxColor):FlxSprite
 	{

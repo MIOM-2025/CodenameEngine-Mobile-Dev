@@ -45,7 +45,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var bg:FlxBackdrop;
 	var leftArrow:FlxSprite;
 	var rightArrow:FlxSprite;
-	var itemText:Alphabet;
+	var itemText:FlxText;
 	var positionText:FlxText;
 	var positionTextBg:FlxSprite;
 	var reset:UIButton;
@@ -59,9 +59,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var backBg:FlxSprite;
 	var backText:FlxText;
 	var resetBg:FlxSprite;
-	var resetTxt:FlxText;
+	var resetTxt:FlxSprite;
 	var saveBg:FlxSprite;
-	var saveTxt:FlxText;
+	var saveTxt:FlxSprite;
 	var arrowL:FlxSprite;
 	var arrowR:FlxSprite;
 	var arrowLTxt:FlxText;
@@ -203,9 +203,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		resetBg.cameras = [ui];
 		add(resetBg);
 
-		resetTxt = new FlxText(0, 0, bs, '\u21BA', 20);
-		resetTxt.setFormat(font, 20, C_MUTED, FlxTextAlign.CENTER);
-		resetTxt.setPosition(resetBg.x, resetBg.y + 11);
+		resetTxt = MobileUIStyle.resetIcon(24, C_MUTED);
+		resetTxt.setPosition(resetBg.x + (bs - 24) * 0.5, resetBg.y + (bs - 24) * 0.5);
 		resetTxt.cameras = [ui];
 		add(resetTxt);
 
@@ -214,16 +213,16 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		saveBg.cameras = [ui];
 		add(saveBg);
 
-		saveTxt = new FlxText(0, 0, bs, '\u2713', 20);
-		saveTxt.setFormat(font, 20, C_MUTED, FlxTextAlign.CENTER);
-		saveTxt.setPosition(saveBg.x, saveBg.y + 11);
+		saveTxt = MobileUIStyle.checkIcon(24, C_MUTED);
+		saveTxt.setPosition(saveBg.x + (bs - 24) * 0.5, saveBg.y + (bs - 24) * 0.5);
 		saveTxt.cameras = [ui];
 		add(saveTxt);
 
 		// 选项条
 		var midX:Float = W * 0.5;
-		itemText = new Alphabet(0, H * 0.20, '');
-		itemText.alignment = LEFT;
+		// 中间的选择文字改用普通文本（不再是位图字体）
+		itemText = new FlxText(0, H * 0.20, W, '', 36);
+		itemText.setFormat(font, 36, C_TEXT, FlxTextAlign.CENTER);
 		itemText.cameras = [ui];
 		add(itemText);
 
@@ -898,9 +897,12 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	function setOptionText():Void
 	{
 		itemText.text = options[curOption].replace('-', ' ');
-		itemText.updateHitbox();
-		itemText.offset.set(0, 15);
-		itemText.x = MODERN_UI ? (FlxG.width * 0.5 - itemText.width * 0.5) : itemText.x;
+		if (MODERN_UI)
+		{
+			itemText.x = 0;
+			itemText.fieldWidth = FlxG.width;
+		}
+		else itemText.updateHitbox();
 	}
 
 	function updatePosText()
