@@ -2,7 +2,7 @@ package funkin.menus;
 
 import funkin.mobile.MobileButton;
 #if TOUCH_CONTROLS
-import mobile.funkin.backend.utils.TouchUtil;
+import mobile.funkin.backend.utils.OptionTouch;
 #end
 
 import flixel.FlxState;
@@ -111,6 +111,10 @@ class MainMenuState extends MusicBeatState
 
 		changeItem();
 		
+		#if TOUCH_CONTROLS
+		OptionTouch.init();
+		#end
+
 		addTouchPad('UP_DOWN', 'A_B_M_E');
 
 		devModeWarning = new FunkinText(0, FlxG.height - 50, 1280, "You have to enable DEVELOPER MODE in the miscellaneous settings!", 24);
@@ -197,13 +201,15 @@ class MainMenuState extends MusicBeatState
 
 			#if TOUCH_CONTROLS
 			// v1.1.0 逻辑：点菜单项直接选中，再点一次进入
-			if (TouchUtil.tapped && menuItems != null && !selectedSomethin && !MobileButton.isBlocking())
+			if (OptionTouch.tapped && menuItems != null && !selectedSomethin && !MobileButton.isBlocking())
 			{
-				for (index => sprite in menuItems.members)
+				for (i in 0...menuItems.members.length)
 				{
-					if (TouchUtil.overlaps(sprite))
+					var sprite = menuItems.members[i];
+					if (sprite == null) continue;
+					if (OptionTouch.tappedOn(sprite))
 					{
-						if (curSelected != index) changeItem(index - curSelected);
+						if (curSelected != i) changeItem(i - curSelected);
 						else selectItem();
 						break;
 					}
