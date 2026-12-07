@@ -196,7 +196,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	// ================================================================
 	function buildModernUI():Void
 	{
-		var font:String = Paths.font("Poppins-Bold.ttf");
+		var font:String = Paths.font("NotoSansSC.ttf");
 		var PW:Int = 340;
 		var PH:Int = 300;
 		panelX = FlxG.width - PW - 24;
@@ -333,7 +333,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	function makeMiniVal(txt:String):FlxText
 	{
 		var t = new FlxText(0, 0, 34, txt, 12);
-		t.setFormat(Paths.font("Poppins-Bold.ttf"), 12, C_TEXT, FlxTextAlign.CENTER);
+		t.setFormat(Paths.font("NotoSansSC.ttf"), 12, C_TEXT, FlxTextAlign.CENTER);
 		t.cameras = [ui];
 		add(t);
 		return t;
@@ -374,6 +374,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		foldTxt.text = panelCollapsed ? "\u25B8" : "\u25BE";
 
 		var showBody:Bool = !panelCollapsed;
+		// Hitbox 模式没有位置/大小可调，隐藏对应控件
+		var isHitbox:Bool = (options[curOption] == 'Hitbox');
 		var body:Array<Dynamic> = [arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
 			posHead, posHeadTxt, nudgeL, nudgeU, nudgeD, nudgeR,
 			minusBg, minusTxt, sizeLabel, plusBg, plusTxt,
@@ -381,6 +383,13 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			screenBg, screenValue, saveBg, saveTxt, resetBg, resetTxt, backBg, backText];
 		for (o in body) if (o != null) o.visible = showBody;
 		if (!showBody) return;
+
+		if (isHitbox)
+		{
+			posHead.visible = posHeadTxt.visible = false;
+			nudgeL.visible = nudgeU.visible = nudgeD.visible = nudgeR.visible = false;
+			minusBg.visible = minusTxt.visible = sizeLabel.visible = plusBg.visible = plusTxt.visible = false;
+		}
 
 		// 选项行
 		arrowL.setPosition(px + 16, py + 52);
@@ -610,7 +619,24 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			Options.hitboxAlphaPressed = Std.int(FlxMath.bound(Options.hitboxAlphaPressed + d, 0, 100));
 			if (pressVal != null) pressVal.text = Std.string(Options.hitboxAlphaPressed);
 		}
+		applyCurrentAlpha();
 		FlxG.sound.play(Paths.sound('menu/scroll'));
+	}
+
+	/** 把 IDLE/PRESSED 透明度立刻应用到当前布局的按钮（不用再点一次） */
+	function applyCurrentAlpha():Void
+	{
+		if (control == null || control.touchPad == null) return;
+
+		var idleA:Float = FlxMath.bound(Options.hitboxAlphaIdle / 100, 0, 1);
+		var pressA:Float = FlxMath.bound(Options.hitboxAlphaPressed / 100, 0, 1);
+
+		control.touchPad.forEachAlive((b:TouchButton) ->
+		{
+			if (b == null) return;
+			// 编辑界面里保持可见，至少 0.45，方便操作
+			b.alpha = Math.max(idleA, 0.45);
+		});
 	}
 
 	/** 微调选中按钮的位置 */
@@ -818,6 +844,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		MobileData.save.flush();
 		sizedButton = null;
 		refreshSizeLabel();
+		applyCurrentAlpha();
 	}
 
 	// ---------------------------------------------------------------- 退出

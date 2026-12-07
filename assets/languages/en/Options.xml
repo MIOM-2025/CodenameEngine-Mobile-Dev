@@ -202,8 +202,8 @@
 	</group>
 
 	<group name="MobileOptions" prefix="MobileOptions.">
-		<str id="mobileControls-name">Mobile Controls</str>
-		<str id="mobileControls-desc">Adjust position and size of the on-screen touch buttons.</str>
+		<str id="mobileControls-name">手机控制</str>
+		<str id="mobileControls-desc">调整屏幕触控按键的位置与大小。</str>
 
 		<str id="extraHints-name">Extra Hints</str>
 		<str id="extraHints-desc">Select how many extra hints you prefer to have on hitbox.</str>
