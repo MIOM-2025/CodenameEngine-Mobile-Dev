@@ -97,7 +97,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var topTucked:Bool = false;
 	var leftTucked:Bool = false;
 	var rightTucked:Bool = false;
-	var topYBase:Map<FlxSprite, Float> = new Map();
+	var topYBase:Map<FlxSprite, Float> = new haxe.ds.ObjectMap<FlxSprite, Float>();
 
 	// ===== 拖动 =====
 	var dragOffsetX:Float = 0;
@@ -595,6 +595,31 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (!MODERN_UI || sizeBg == null) return;
 		tuckLeft(tuck);
 		tuckRight(tuck);
+	}
+
+	/** 导航栏和它的三个按钮是一体的，必须一起移动 */
+	function tuckTopBar(tuck:Bool):Void
+	{
+		var offY:Float = tuck ? -(FlxG.height * 0.2) : 0;
+		var barList:Array<Dynamic> = [topBar, titleA, titleB, resetBg, resetTxt, saveBg, saveTxt, backBg, backText];
+
+		for (o in barList)
+		{
+			if (o == null) continue;
+
+			if (o == topBar)
+			{
+				FlxTween.cancelTweensOf(o);
+				FlxTween.tween(o, {y: tuck ? -topBar.height : 0}, 0.30, {ease: FlxEase.quartOut});
+				continue;
+			}
+
+			if (!topYBase.exists(o))
+				topYBase.set(o, o.y);
+			var by:Float = topYBase.get(o);
+			FlxTween.cancelTweensOf(o);
+			FlxTween.tween(o, {y: by + offY}, 0.30, {ease: FlxEase.quartOut});
+		}
 	}
 
 	function tuckLeft(tuck:Bool):Void
