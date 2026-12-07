@@ -220,6 +220,9 @@
 		<str id="hitboxType-name">Hitbox Design</str>
 		<str id="hitboxType-desc">Choose how your Hitbox should look like!</str>
 
+		<str id="hitboxSize-name">Hitbox Size</str>
+		<str id="hitboxSize-desc">Choose how far the hitbox reaches: inside the window, fixed 16:9, or the entire screen including black bars.</str>
+
 		<str id="hitboxPos-name">Hitbox Position</str>
 		<str id="hitboxPos-desc">If checked, the Hitbox will be put at the bottom of the screen, otherwise will stay at the top.</str>
 

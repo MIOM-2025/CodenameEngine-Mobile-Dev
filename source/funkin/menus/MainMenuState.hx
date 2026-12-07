@@ -1,6 +1,9 @@
 package funkin.menus;
 
 import funkin.mobile.MobileButton;
+#if TOUCH_CONTROLS
+import mobile.funkin.backend.utils.TouchUtil;
+#end
 
 import flixel.FlxState;
 import flixel.effects.FlxFlicker;
@@ -191,6 +194,22 @@ class MainMenuState extends MusicBeatState
 
 			if (controls.ACCEPT)
 				selectItem();
+
+			#if TOUCH_CONTROLS
+			// v1.1.0 逻辑：点菜单项直接选中，再点一次进入
+			if (TouchUtil.tapped && menuItems != null && !selectedSomethin && !MobileButton.isBlocking())
+			{
+				for (index => sprite in menuItems.members)
+				{
+					if (TouchUtil.overlaps(sprite))
+					{
+						if (curSelected != index) changeItem(index - curSelected);
+						else selectItem();
+						break;
+					}
+				}
+			}
+			#end
 
 			/*if (FlxG.mouse.justPressed && menuItems != null) {
 				for (index => sprite in menuItems.members) {

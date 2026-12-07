@@ -91,6 +91,11 @@ class Options
 	public static var hitboxPos:Bool = true;
 	public static var hitboxType:String = 'gradient';
 	public static var hitboxAlpha:Int = FlxG.onMobile ? 60 : 0;
+	/** 白色描边版：静止/按下时的透明度（0-100） */
+	public static var hitboxAlphaIdle:Int = 0;
+	public static var hitboxAlphaPressed:Int = 10;
+	/** 判定区尺寸：window / ratio16x9 / fullscreen */
+	public static var hitboxSize:String = 'ratio16x9';
 	public static var oldPadTexture:Bool = false;
 	public static var touchPadAlpha:Int = FlxG.onMobile ? 60 : 0;
 	

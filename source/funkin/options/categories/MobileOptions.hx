@@ -61,9 +61,13 @@ class MobileOptions extends TreeMenuScreen
 				FlxG.sound.muteKeys = [FlxKey.ZERO, FlxKey.NUMPADZERO];
 			}
 		}));
-		add(new ArrayOption(getNameID('hitboxType'), getDescID('hitboxType'), ['noGradient', 'noGradientOld', 'gradient', 'hidden'],
-			["No Gradient", "No Gradient (Old)", "Gradient", "Hidden"], 'hitboxType'));
+		add(new ArrayOption(getNameID('hitboxType'), getDescID('hitboxType'), ['white', 'noGradient', 'noGradientOld', 'gradient', 'hidden'],
+			["White Outline", "No Gradient", "No Gradient (Old)", "Gradient", "Hidden"], 'hitboxType'));
 		add(new Checkbox(getNameID('hitboxPos'), getDescID('hitboxPos'), "hitboxPos"));
+
+		// 判定区尺寸：窗口内 / 固定16:9 / 铺满全屏（含黑边）
+		add(new ArrayOption(getNameID('hitboxSize'), getDescID('hitboxSize'), ['window', 'ratio16x9', 'fullscreen'],
+			["Window", "16:9", "Fullscreen"], 'hitboxSize'));
 		#end
 		#if mobile
 		add(new Checkbox(getNameID('screenTimeOut'), getDescID('screenTimeOut'), "screenTimeOut", () ->
