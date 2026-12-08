@@ -14,7 +14,8 @@
 
 		<!-- CNE Core Libraries -->
 		<git name="flixel-animate" url="https://github.com/CodenameCrew/cne-flixel-animate" ref="experimental" skipDeps="true"/>
-		<git name="hscript-improved" url="https://github.com/CodenameCrew/hscript-improved" ref="codename-dev"/>
+		<!-- 固定到 2026-12-06 的版本：之后的 "Refactored Cache System" 引入了不兼容的 Config.isBlocked -->
+		<git name="hscript-improved" url="https://github.com/CodenameCrew/hscript-improved" ref="336f826b"/>
 		<lib name="hxWebSockets"/>
 
 		<!-- Other Libraries -->
