@@ -59,8 +59,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var panelItems:Array<Dynamic> = [];
 	var panelX:Float = 0;
 	var panelY:Float = 0;
-	var panelCollapsed:Bool = false;
+	var panelCollapsed:Bool = true;
 	var posExpanded:Bool = false;
+	var draggingSlider:Int = 0;   // 0=无 1=IDLE 2=PRESSED
 	var holdMinusTime:Float = 0;
 	var holdPlusTime:Float = 0;
 	var panelDragging:Bool = false;
@@ -232,7 +233,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		arrowL = uiSprite('small', 30, 30);
 		arrowL.cameras = [ui]; add(arrowL);
 		arrowLTxt = new FlxText(0, 0, 30, "\u2039", 20);
-		arrowLTxt.setFormat(font, 20, C_MUTED, FlxTextAlign.CENTER);
+		arrowLTxt.setFormat(font, 18, C_MUTED, FlxTextAlign.CENTER);
 		arrowLTxt.cameras = [ui]; add(arrowLTxt);
 
 		itemText = new FlxText(0, 0, PW - 100, "", 22);
@@ -242,7 +243,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		arrowR = uiSprite('small', 30, 30);
 		arrowR.cameras = [ui]; add(arrowR);
 		arrowRTxt = new FlxText(0, 0, 30, "\u203A", 20);
-		arrowRTxt.setFormat(font, 20, C_MUTED, FlxTextAlign.CENTER);
+		arrowRTxt.setFormat(font, 18, C_MUTED, FlxTextAlign.CENTER);
 		arrowRTxt.cameras = [ui]; add(arrowRTxt);
 
 		// 位置微调行
@@ -428,8 +429,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var px:Float = panelX;
 		var py:Float = panelY;
 
-		// 折叠时高度只有标题栏
-		var PH:Int = panelCollapsed ? 138 : 396;
+		// 高度按内容实时计算
+		var isHb:Bool = (options[curOption] == 'Hitbox');
+		var PH:Int = panelCollapsed ? 138 : (isHb ? 300 : 396);
 		panelBg.setPosition(px, py);
 		panelBg.scale.set(PW / panelBg.frameWidth, 44 / panelBg.frameHeight);
 
@@ -451,24 +453,25 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			screenBg, screenValue, saveBg, saveTxt, resetBg, resetTxt, backBg, backText];
 		for (o in body) if (o != null) o.visible = showBody;
 
-		// 折叠态：只留「类型切换」+ SAVE/RESET/EXIT
+		// 折叠态：只留「类型切换」+ SAVE/RESET/EXIT，紧凑排布
 		if (!showBody)
 		{
 			for (o in [arrowL, arrowLTxt, itemText, arrowR, arrowRTxt, saveBg, saveTxt, resetBg, resetTxt, backBg, backText])
 				if (o != null) o.visible = true;
 
-			arrowL.setPosition(px + 16, py + 52);
-			arrowLTxt.setPosition(px + 16, py + 55);
-			itemText.setPosition(px + 52, py + 54);
-			arrowR.setPosition(px + PW - 46, py + 52);
-			arrowRTxt.setPosition(px + PW - 46, py + 55);
+			arrowL.setPosition(px + 14, py + 50);
+			arrowL.setGraphicSize(26, 26); arrowL.updateHitbox();
+			arrowLTxt.setPosition(px + 14, py + 52);
+			itemText.setPosition(px + 48, py + 52);
+			arrowR.setPosition(px + PW - 40, py + 50);
+			arrowRTxt.setPosition(px + PW - 40, py + 52);
 
-			saveBg.setPosition(px + 20, py + 92);
-			saveTxt.setPosition(px + 20, py + 102);
-			resetBg.setPosition(px + 122, py + 92);
-			resetTxt.setPosition(px + 122, py + 102);
-			backBg.setPosition(px + 224, py + 92);
-			backText.setPosition(px + 224, py + 102);
+			saveBg.setPosition(px + 14, py + 88);
+			saveTxt.setPosition(px + 14, py + 98);
+			resetBg.setPosition(px + 120, py + 88);
+			resetTxt.setPosition(px + 120, py + 98);
+			backBg.setPosition(px + 226, py + 88);
+			backText.setPosition(px + 226, py + 98);
 			return;
 		}
 
@@ -490,10 +493,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		// 选项行
 		arrowL.setPosition(px + 16, py + 52);
-		arrowLTxt.setPosition(px + 16, py + 55);
+		arrowLTxt.setPosition(arrowL.x, arrowL.y + 4);
 		itemText.setPosition(px + 52, py + 54);
 		arrowR.setPosition(px + PW - 46, py + 52);
-		arrowRTxt.setPosition(px + PW - 46, py + 55);
+		arrowRTxt.setPosition(arrowR.x, arrowR.y + 4);
 
 		// POSITION 折叠条
 		posHead.setPosition(px + 20, py + 94);
@@ -519,10 +522,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// SIZE
 		var sy0:Float = posExpanded ? py + 176 : py + 130;
 		minusBg.setPosition(px + 20, sy0);
-		minusTxt.setPosition(px + 20, sy0 + 3);
+		minusTxt.setPosition(minusBg.x, minusBg.y + 6);
 		sizeLabel.setPosition(px + 60, sy0 + 4);
 		plusBg.setPosition(px + 168, sy0);
-		plusTxt.setPosition(px + 168, sy0 + 3);
+		plusTxt.setPosition(plusBg.x, plusBg.y + 6);
 
 		// IDLE / PRESSED
 		var oy:Float = sy0 + 46;
@@ -678,7 +681,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			layoutPanel();
 			// 折叠/展开先快后慢的缩放反馈
 			// 主体高度动画：先快后慢
-			var targetH:Float = panelCollapsed ? 138 : 356;
+			var isHb2:Bool = (options[curOption] == 'Hitbox');
+			var fullH:Float = isHb2 ? 256 : 356;
+			var targetH:Float = panelCollapsed ? 94 : fullH;
 			FlxTween.cancelTweensOf(panelBody.scale);
 			FlxTween.tween(panelBody.scale, {y: targetH / panelBody.frameHeight}, 0.15, {ease: FlxEase.quartOut});
 			panelBody.visible = true;
@@ -710,25 +715,29 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			if (tpS != null)
 			{
 				var ps = tpS.getScreenPosition();
-				var ix = idleTrack.getScreenPosition(null, ui).x;
-				var iy = idleTrack.getScreenPosition(null, ui).y;
-				if (ps.x >= ix && ps.x <= ix + 120 && ps.y >= iy - 14 && ps.y <= iy + 22)
+				var iop = idleTrack.getScreenPosition(null, ui);
+				var pop = pressTrack.getScreenPosition(null, ui);
+				var inIdle:Bool = ps.x >= iop.x && ps.x <= iop.x + 120 && ps.y >= iop.y - 12 && ps.y <= iop.y + 20;
+				var inPress:Bool = ps.x >= pop.x && ps.x <= pop.x + 120 && ps.y >= pop.y - 12 && ps.y <= pop.y + 20;
+
+				// 按下瞬间锁定一条，拖动期间不再切换
+				if (TouchUtil.justPressed)
+					draggingSlider = inIdle ? 1 : (inPress ? 2 : 0);
+
+				if (draggingSlider == 1)
 				{
-					Options.hitboxAlphaIdle = Std.int(FlxMath.bound((ps.x - ix) / 120 * 100, 0, 100));
-					refreshSliders();
-					applyCurrentAlpha();
+					Options.hitboxAlphaIdle = Std.int(FlxMath.bound((ps.x - iop.x) / 120 * 100, 0, 100));
+					refreshSliders(); applyCurrentAlpha();
 				}
-				var px2 = pressTrack.getScreenPosition(null, ui).x;
-				var py2 = pressTrack.getScreenPosition(null, ui).y;
-				if (ps.x >= px2 && ps.x <= px2 + 120 && ps.y >= py2 - 14 && ps.y <= py2 + 22)
+				else if (draggingSlider == 2)
 				{
-					Options.hitboxAlphaPressed = Std.int(FlxMath.bound((ps.x - px2) / 120 * 100, 0, 100));
-					refreshSliders();
-					applyCurrentAlpha();
+					Options.hitboxAlphaPressed = Std.int(FlxMath.bound((ps.x - pop.x) / 120 * 100, 0, 100));
+					refreshSliders(); applyCurrentAlpha();
 				}
-				ps.put();
+				iop.put(); pop.put(); ps.put();
 			}
 		}
+		if (TouchUtil.justReleased) draggingSlider = 0;
 
 		// 折叠/展开：主体高度平滑插值（不会每帧被覆盖）
 		if (panelBody != null)
