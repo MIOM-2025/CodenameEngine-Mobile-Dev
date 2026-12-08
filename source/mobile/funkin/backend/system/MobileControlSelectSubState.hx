@@ -355,6 +355,18 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (idleVal != null) idleVal.text = Std.string(Options.hitboxAlphaIdle);
 		if (pressVal != null) pressVal.text = Std.string(Options.hitboxAlphaPressed);
 
+		// 字体：白色描边模拟粗体（CNE 的描边字体系统）
+		for (o in panelItems)
+			if (Std.isOfType(o, FlxText))
+			{
+				var ft:FlxText = cast o;
+				ft.borderStyle = FlxTextBorderStyle.OUTLINE;
+				ft.borderColor = 0xFFFFFFFF;
+				ft.borderSize = 1.6;
+				ft.borderQuality = 1;
+				ft.antialiasing = true;
+			}
+
 		// 文字加粗 + 抗锯齿
 		for (o in panelItems)
 			if (Std.isOfType(o, FlxText)) Reflect.setProperty(o, "bold", true);
@@ -417,7 +429,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var py:Float = panelY;
 
 		// 折叠时高度只有标题栏
-		var PH:Int = panelCollapsed ? 44 : 396;
+		var PH:Int = panelCollapsed ? 138 : 396;
 		panelBg.setPosition(px, py);
 		panelBg.scale.set(PW / panelBg.frameWidth, 44 / panelBg.frameHeight);
 
@@ -668,7 +680,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			// 主体高度动画：先快后慢
 			var targetH:Float = panelCollapsed ? 138 : 356;
 			FlxTween.cancelTweensOf(panelBody.scale);
-			FlxTween.tween(panelBody.scale, {y: targetH / panelBody.frameHeight}, 0.30, {ease: FlxEase.quartOut});
+			FlxTween.tween(panelBody.scale, {y: targetH / panelBody.frameHeight}, 0.15, {ease: FlxEase.quartOut});
 			panelBody.visible = true;
 			return;
 		}
@@ -723,7 +735,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		{
 			var targetH:Float = panelCollapsed ? 0 : 356;
 			var curH:Float = panelBody.scale.y * panelBody.frameHeight;
-			var newH:Float = curH + (targetH - curH) * Math.min(1, elapsed * 14);
+			var newH:Float = curH + (targetH - curH) * Math.min(1, elapsed * 22);
 			panelBody.scale.set(340 / panelBody.frameWidth, newH / panelBody.frameHeight);
 			panelBody.visible = newH > 1;
 		}
@@ -907,7 +919,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		else
 		{
 			var picked:TouchButton = pickButtonAt(TouchUtil.touch);
-			if (picked != null)
+			if (picked != null && picked != sizedButton)
 			{
 				sizedButton = picked;
 				syncSelectedData();
@@ -988,6 +1000,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	{
 		refreshSizeLabel();
 		refreshSliders();
+		updateSelBorder();
 	}
 
 	function currentSizeFactor():Float
