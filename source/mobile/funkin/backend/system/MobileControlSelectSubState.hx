@@ -205,7 +205,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	// ================================================================
 	function buildModernUI():Void
 	{
-		var font:String = Paths.font("NotoSansSC.ttf");
+		var font:String = Paths.font("SourceHanSansSC-Bold.otf");
 		var PW:Int = 340;
 		var PH:Int = 300;
 		panelX = FlxG.width - PW - 24;
@@ -365,7 +365,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	function makeMiniVal(txt:String):FlxText
 	{
 		var t = new FlxText(0, 0, 34, txt, 12);
-		t.setFormat(Paths.font("NotoSansSC.ttf"), 12, C_TEXT, FlxTextAlign.CENTER);
+		t.setFormat(Paths.font("SourceHanSansSC-Bold.otf"), 12, C_TEXT, FlxTextAlign.CENTER);
 		t.cameras = [ui];
 		add(t);
 		return t;
