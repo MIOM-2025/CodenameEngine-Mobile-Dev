@@ -66,6 +66,13 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var foldTxt:FlxText;
 	var posHead:FlxSprite;
 	var posHeadTxt:FlxText;
+	var styleBg:FlxSprite;
+	var styleTxt:FlxText;
+	var selBorder:FlxSprite;
+	var idleTrack:FlxSprite;
+	var idleFill:FlxSprite;
+	var pressTrack:FlxSprite;
+	var pressFill:FlxSprite;
 	var idleLabel:FlxText;
 	var pressLabel:FlxText;
 	var idleMinus:FlxSprite;
@@ -281,6 +288,29 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		backText.setFormat(font, 15, C_PINK, FlxTextAlign.CENTER);
 		backText.cameras = [ui]; add(backText);
 
+		// Hitbox 样式切换（仅 Hitbox 模式显示）
+		styleBg = MobileUIStyle.roundRectSprite(300, 34, 9, C_BTN);
+		styleBg.cameras = [ui]; add(styleBg);
+		styleTxt = new FlxText(0, 0, 300, "STYLE: WHITE", 14);
+		styleTxt.setFormat(font, 14, C_CYAN, FlxTextAlign.CENTER);
+		styleTxt.cameras = [ui]; add(styleTxt);
+
+		// 选中按钮的边框（不靠发光，直接画框）
+		selBorder = MobileUIStyle.rectOutline(64, 64, 3, C_CYAN);
+		selBorder.visible = false;
+		selBorder.cameras = [ui];
+		add(selBorder);
+
+		// IDLE / PRESSED 滑条
+		idleTrack = MobileUIStyle.roundRectSprite(120, 8, 4, 0xFF22304A);
+		idleTrack.cameras = [ui]; add(idleTrack);
+		idleFill = MobileUIStyle.roundRectSprite(120, 8, 4, C_CYAN);
+		idleFill.cameras = [ui]; add(idleFill);
+		pressTrack = MobileUIStyle.roundRectSprite(120, 8, 4, 0xFF22304A);
+		pressTrack.cameras = [ui]; add(pressTrack);
+		pressFill = MobileUIStyle.roundRectSprite(120, 8, 4, C_PURPLE);
+		pressFill.cameras = [ui]; add(pressFill);
+
 		// 折叠按钮（标题右侧）
 		foldBtn = MobileUIStyle.roundRectSprite(24, 24, 7, C_BTN);
 		foldBtn.cameras = [ui]; add(foldBtn);
@@ -349,7 +379,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	/** 面板里所有元素，移动面板时一起动 */
 	function buildPanelList():Void
 	{
-		panelItems = [panelBg, panelTitle, foldBtn, foldTxt, arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
+		panelItems = [panelBg, panelTitle, foldBtn, foldTxt, styleBg, styleTxt, arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
 			posHead, posHeadTxt, nudgeL, nudgeU, nudgeD, nudgeR,
 			minusBg, minusTxt, sizeLabel, plusBg, plusTxt,
 			idleLabel, pressLabel, idleMinus, idlePlus, idleVal, pressMinus, pressPlus, pressVal,
@@ -383,6 +413,15 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			screenBg, screenValue, saveBg, saveTxt, resetBg, resetTxt, backBg, backText];
 		for (o in body) if (o != null) o.visible = showBody;
 		if (!showBody) return;
+
+		// 样式条只在 Hitbox 模式出现，放在 SIZE 同一行位置
+		styleBg.visible = styleTxt.visible = isHitbox;
+		if (isHitbox)
+		{
+			styleBg.setPosition(px + 20, py + 130);
+			styleTxt.setPosition(px + 20, py + 140);
+			styleTxt.text = "STYLE: " + Std.string(Options.hitboxType).toUpperCase();
+		}
 
 		if (isHitbox)
 		{
@@ -431,12 +470,13 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var oy:Float = sy0 + 46;
 		idleLabel.setPosition(px + 20, oy + 5);
 		pressLabel.setPosition(px + 20, oy + 35);
-		idleMinus.setPosition(px + 150, oy);
-		idleVal.setPosition(px + 176, oy + 3);
-		idlePlus.setPosition(px + 216, oy);
-		pressMinus.setPosition(px + 150, oy + 30);
-		pressVal.setPosition(px + 176, oy + 33);
-		pressPlus.setPosition(px + 216, oy + 30);
+		idleTrack.setPosition(px + 130, oy + 6);
+		idleFill.setPosition(px + 130, oy + 6);
+		idleVal.setPosition(px + 256, oy + 1);
+		pressTrack.setPosition(px + 130, oy + 36);
+		pressFill.setPosition(px + 130, oy + 36);
+		pressVal.setPosition(px + 256, oy + 31);
+		refreshSliders();
 
 		// SCREEN
 		var cy:Float = oy + 62;
@@ -565,6 +605,15 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// --- 点击各个控件 ---
 		if (tapped)
 		{
+			if (overlapsUI(styleBg))
+			{
+				var types:Array<String> = ['white', 'gradient', 'noGradient', 'hidden'];
+				var i:Int = types.indexOf(Options.hitboxType);
+				Options.hitboxType = types[(i + 1) % types.length];
+				changeControls();
+				layoutPanel();
+				return;
+			}
 			if (overlapsUI(foldBtn) || overlapsUI(foldTxt)) { panelCollapsed = !panelCollapsed; layoutPanel(); return; }
 			if (overlapsUI(posHead) || overlapsUI(posHeadTxt)) { posExpanded = !posExpanded; layoutPanel(); return; }
 			if (overlapsUI(idleMinus)) { changeAlpha(true, -5); return; }
@@ -584,6 +633,35 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			if (overlapsUI(nudgeU)) nudge(0, -2);
 			if (overlapsUI(nudgeD)) nudge(0, 2);
 		}
+
+		// --- 拖动透明度滑条（按住实时改变，不需要点两下）---
+		if (TouchUtil.pressed && idleTrack != null)
+		{
+			var tpS = TouchUtil.touch;
+			if (tpS != null)
+			{
+				var ps = tpS.getScreenPosition();
+				var ix = idleTrack.getScreenPosition(null, ui).x;
+				var iy = idleTrack.getScreenPosition(null, ui).y;
+				if (ps.x >= ix && ps.x <= ix + 120 && ps.y >= iy - 14 && ps.y <= iy + 22)
+				{
+					Options.hitboxAlphaIdle = Std.int(FlxMath.bound((ps.x - ix) / 120 * 100, 0, 100));
+					refreshSliders();
+					applyCurrentAlpha();
+				}
+				var px2 = pressTrack.getScreenPosition(null, ui).x;
+				var py2 = pressTrack.getScreenPosition(null, ui).y;
+				if (ps.x >= px2 && ps.x <= px2 + 120 && ps.y >= py2 - 14 && ps.y <= py2 + 22)
+				{
+					Options.hitboxAlphaPressed = Std.int(FlxMath.bound((ps.x - px2) / 120 * 100, 0, 100));
+					refreshSliders();
+					applyCurrentAlpha();
+				}
+				ps.put();
+			}
+		}
+
+		updateSelBorder();
 
 		// --- 拖动触控按钮 ---
 		if (options[curOption] == 'Pad-Custom' || options[curOption] == 'Pad-Extra')
@@ -621,6 +699,18 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		}
 		applyCurrentAlpha();
 		FlxG.sound.play(Paths.sound('menu/scroll'));
+	}
+
+	/** 刷新两条滑条的填充宽度 */
+	function refreshSliders():Void
+	{
+		if (idleFill == null || pressFill == null) return;
+		var iw:Float = 120 * FlxMath.bound(Options.hitboxAlphaIdle / 100, 0, 1);
+		var pw:Float = 120 * FlxMath.bound(Options.hitboxAlphaPressed / 100, 0, 1);
+		idleFill.scale.set(Math.max(iw, 2) / idleFill.frameWidth, 1);
+		pressFill.scale.set(Math.max(pw, 2) / pressFill.frameWidth, 1);
+		if (idleVal != null) idleVal.text = Std.string(Options.hitboxAlphaIdle);
+		if (pressVal != null) pressVal.text = Std.string(Options.hitboxAlphaPressed);
 	}
 
 	/** 把 IDLE/PRESSED 透明度立刻应用到当前布局的按钮（不用再点一次） */

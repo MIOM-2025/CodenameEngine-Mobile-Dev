@@ -165,6 +165,34 @@ class MobileUIStyle
 		return s;
 	}
 
+	/** 矩形描边（用于选中按钮的边框） */
+	public static function rectOutline(w:Int, h:Int, thickness:Int, color:FlxColor):FlxSprite
+	{
+		w = Std.int(Math.max(4, w));
+		h = Std.int(Math.max(4, h));
+		var bmp:BitmapData = new BitmapData(w, h, true, 0x00000000);
+		var t:Int = Std.int(FlxMath.bound(thickness, 1, Math.min(w, h) / 2));
+
+		for (x in 0...w)
+			for (y in 0...t)
+			{
+				bmp.setPixel32(x, y, color);
+				bmp.setPixel32(x, h - 1 - y, color);
+			}
+
+		for (y in 0...h)
+			for (x in 0...t)
+			{
+				bmp.setPixel32(x, y, color);
+				bmp.setPixel32(w - 1 - x, y, color);
+			}
+
+		var s = new FlxSprite();
+		s.loadGraphic(bmp);
+		s.antialiasing = true;
+		return s;
+	}
+
 	/** 圆环（用于选中光晕） */
 	public static function ring(diameter:Int, thickness:Int, color:FlxColor):FlxSprite
 	{

@@ -89,7 +89,7 @@ class Options
 	#end
 	public static var extraHints:String = "NONE";
 	public static var hitboxPos:Bool = true;
-	public static var hitboxType:String = 'gradient';
+	public static var hitboxType:String = 'white';
 	public static var hitboxAlpha:Int = FlxG.onMobile ? 60 : 0;
 	/** 白色描边版：静止/按下时的透明度（0-100） */
 	public static var hitboxAlphaIdle:Int = 0;
