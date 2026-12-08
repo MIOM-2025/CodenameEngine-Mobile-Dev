@@ -207,11 +207,11 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	// ================================================================
 	function buildModernUI():Void
 	{
-		var font:String = Paths.font("SourceHanSansSC-Bold.otf");
+		var font:String = Paths.font("NotoSansSC.ttf");
 		var PW:Int = 340;
 		var PH:Int = 300;
-		panelX = FlxG.width - PW - 24;
-		panelY = FlxG.height - PH - 24;
+		panelX = 24;
+		panelY = 24;
 
 		// 面板 = 标题栏(固定44) + 主体(纯色，可压缩不变形)
 		panelBg = uiSprite('titlebar', PW, 44);
@@ -314,10 +314,12 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		idleTrack = uiSprite('track', 120, 8);
 		idleTrack.cameras = [ui]; add(idleTrack);
 		idleFill = uiSprite('fill', 120, 8);
+		idleFill.origin.set(0, 4);
 		idleFill.cameras = [ui]; add(idleFill);
 		pressTrack = uiSprite('track', 120, 8);
 		pressTrack.cameras = [ui]; add(pressTrack);
 		pressFill = uiSprite('fillp', 120, 8);
+		pressFill.origin.set(0, 4);
 		pressFill.cameras = [ui]; add(pressFill);
 
 		// 折叠按钮（标题右侧）
@@ -384,7 +386,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	function makeMiniVal(txt:String):FlxText
 	{
 		var t = new FlxText(0, 0, 34, txt, 12);
-		t.setFormat(Paths.font("SourceHanSansSC-Bold.otf"), 12, C_TEXT, FlxTextAlign.CENTER);
+		t.setFormat(Paths.font("NotoSansSC.ttf"), 12, C_TEXT, FlxTextAlign.CENTER);
 		t.cameras = [ui];
 		add(t);
 		return t;
@@ -419,11 +421,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		panelBg.setPosition(px, py);
 		panelBg.scale.set(PW / panelBg.frameWidth, 44 / panelBg.frameHeight);
 
-		// 主体高度：展开 356，折叠 0（纯色区域压缩不会变形）
-		var bodyH:Float = panelCollapsed ? 0 : 356;
+		// 主体高度由 updateModern 平滑插值，这里只定位
 		panelBody.setPosition(px, py + 44);
-		panelBody.scale.set(PW / panelBody.frameWidth, bodyH / panelBody.frameHeight);
-		panelBody.visible = bodyH > 1;
+		panelBody.visible = true;
 
 		panelTitle.setPosition(px + 16, py + 12);
 		foldBtn.setPosition(px + PW - 40, py + 10);
@@ -431,7 +431,6 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		foldTxt.text = panelCollapsed ? "\u25B8" : "\u25BE";
 
 		var showBody:Bool = !panelCollapsed;
-		// Hitbox 模式没有位置/大小可调，隐藏对应控件
 		var isHitbox:Bool = (options[curOption] == 'Hitbox');
 		var body:Array<Dynamic> = [arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
 			posHead, posHeadTxt, nudgeL, nudgeU, nudgeD, nudgeR,
@@ -439,7 +438,27 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			idleLabel, pressLabel, idleMinus, idlePlus, idleVal, pressMinus, pressPlus, pressVal,
 			screenBg, screenValue, saveBg, saveTxt, resetBg, resetTxt, backBg, backText];
 		for (o in body) if (o != null) o.visible = showBody;
-		if (!showBody) return;
+
+		// 折叠态：只留「类型切换」+ SAVE/RESET/EXIT
+		if (!showBody)
+		{
+			for (o in [arrowL, arrowLTxt, itemText, arrowR, arrowRTxt, saveBg, saveTxt, resetBg, resetTxt, backBg, backText])
+				if (o != null) o.visible = true;
+
+			arrowL.setPosition(px + 16, py + 52);
+			arrowLTxt.setPosition(px + 16, py + 55);
+			itemText.setPosition(px + 52, py + 54);
+			arrowR.setPosition(px + PW - 46, py + 52);
+			arrowRTxt.setPosition(px + PW - 46, py + 55);
+
+			saveBg.setPosition(px + 20, py + 92);
+			saveTxt.setPosition(px + 20, py + 102);
+			resetBg.setPosition(px + 122, py + 92);
+			resetTxt.setPosition(px + 122, py + 102);
+			backBg.setPosition(px + 224, py + 92);
+			backText.setPosition(px + 224, py + 102);
+			return;
+		}
 
 		// 样式条只在 Hitbox 模式出现，放在 SIZE 同一行位置
 		styleBg.visible = styleTxt.visible = isHitbox;
@@ -647,7 +666,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			layoutPanel();
 			// 折叠/展开先快后慢的缩放反馈
 			// 主体高度动画：先快后慢
-			var targetH:Float = panelCollapsed ? 0 : 356;
+			var targetH:Float = panelCollapsed ? 138 : 356;
 			FlxTween.cancelTweensOf(panelBody.scale);
 			FlxTween.tween(panelBody.scale, {y: targetH / panelBody.frameHeight}, 0.30, {ease: FlxEase.quartOut});
 			panelBody.visible = true;
@@ -697,6 +716,16 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 				}
 				ps.put();
 			}
+		}
+
+		// 折叠/展开：主体高度平滑插值（不会每帧被覆盖）
+		if (panelBody != null)
+		{
+			var targetH:Float = panelCollapsed ? 0 : 356;
+			var curH:Float = panelBody.scale.y * panelBody.frameHeight;
+			var newH:Float = curH + (targetH - curH) * Math.min(1, elapsed * 14);
+			panelBody.scale.set(340 / panelBody.frameWidth, newH / panelBody.frameHeight);
+			panelBody.visible = newH > 1;
 		}
 
 		updateSelBorder();
@@ -979,9 +1008,14 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 	function applyButtonScale(b:TouchButton, s:Float):Void
 	{
+		// 以中心为基准缩放
+		var cx:Float = b.x + b.width * 0.5;
+		var cy:Float = b.y + b.height * 0.5;
 		b.scale.set(s, s);
 		b.updateHitbox();
 		if (b.label != null) b.updateLabelPosition();
+		b.x = cx - b.width * 0.5;
+		b.y = cy - b.height * 0.5;
 		b.centerBounds();
 	}
 
