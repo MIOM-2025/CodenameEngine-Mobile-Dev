@@ -441,7 +441,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	/** 面板里所有元素，移动面板时一起动 */
 	function buildPanelList():Void
 	{
-		panelItems = [panelBg, panelBody, panelTitle, foldBtn, foldTxt, styleBg, styleTxt, arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
+		panelItems = [panelTitle, foldBtn, foldTxt, styleBg, styleTxt, arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
 			posHead, posHeadTxt, nudgeL, nudgeU, nudgeD, nudgeR,
 			minusBg, minusTxt, sizeLabel, plusBg, plusTxt,
 			idleLabel, pressLabel, idleMinus, idlePlus, idleVal, pressMinus, pressPlus, pressVal,
@@ -459,7 +459,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var isHb:Bool = (options[curOption] == 'Hitbox');
 		var PH:Int = panelCollapsed ? 138 : (isHb ? 300 : 396);
 		localPanelH = panelCollapsed ? 138 : PH;
-		panelNine.setPosition(px, py);
+		panelNine.x = px;
+		panelNine.y = py;
 		layoutNine(localPanelH);
 
 		panelTitle.setPosition(px + 16, py + 12);
@@ -702,14 +703,6 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		{
 			panelCollapsed = !panelCollapsed;
 			layoutPanel();
-			// 折叠/展开先快后慢的缩放反馈
-			// 主体高度动画：先快后慢
-			var isHb2:Bool = (options[curOption] == 'Hitbox');
-			var fullH:Float = isHb2 ? 256 : 356;
-			var targetH:Float = panelCollapsed ? 94 : fullH;
-			FlxTween.cancelTweensOf(panelBody.scale);
-			FlxTween.tween(panelBody.scale, {y: targetH / panelBody.frameHeight}, 0.15, {ease: FlxEase.quartOut});
-			panelBody.visible = true;
 			return;
 		}
 			if (overlapsUI(posHead) || overlapsUI(posHeadTxt)) { posExpanded = !posExpanded; layoutPanel(); return; }
@@ -762,14 +755,13 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		}
 		if (TouchUtil.justReleased) draggingSlider = 0;
 
-		// 折叠/展开：主体高度平滑插值（不会每帧被覆盖）
-		if (panelBody != null)
+		// 九宫格高度平滑插值（圆角不变形）
+		if (panelNine != null)
 		{
-			var targetH:Float = panelCollapsed ? 0 : 356;
-			var curH:Float = panelBody.scale.y * panelBody.frameHeight;
-			var newH:Float = curH + (targetH - curH) * Math.min(1, elapsed * 22);
-			panelBody.scale.set(340 / panelBody.frameWidth, newH / panelBody.frameHeight);
-			panelBody.visible = newH > 1;
+			var isHb3:Bool = (options[curOption] == 'Hitbox');
+			var targetH2:Float = panelCollapsed ? 138 : (isHb3 ? 300 : 396);
+			localPanelH += (targetH2 - localPanelH) * Math.min(1, elapsed * 22);
+			layoutNine(localPanelH);
 		}
 
 		updateSelBorder();
