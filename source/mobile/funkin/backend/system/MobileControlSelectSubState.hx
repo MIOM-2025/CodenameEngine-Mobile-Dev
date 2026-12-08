@@ -59,6 +59,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var panelY:Float = 0;
 	var panelCollapsed:Bool = false;
 	var posExpanded:Bool = false;
+	var holdMinusTime:Float = 0;
+	var holdPlusTime:Float = 0;
 	var panelDragging:Bool = false;
 	var panelGrabX:Float = 0;
 	var panelGrabY:Float = 0;
@@ -614,7 +616,16 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 				layoutPanel();
 				return;
 			}
-			if (overlapsUI(foldBtn) || overlapsUI(foldTxt)) { panelCollapsed = !panelCollapsed; layoutPanel(); return; }
+			if (overlapsUI(foldBtn) || overlapsUI(foldTxt))
+		{
+			panelCollapsed = !panelCollapsed;
+			layoutPanel();
+			// 折叠/展开先快后慢的缩放反馈
+			FlxTween.cancelTweensOf(panelBg.scale);
+			panelBg.scale.y = panelCollapsed ? 0.9 : 1.0;
+			FlxTween.tween(panelBg.scale, {y: 1.0}, 0.22, {ease: FlxEase.quartOut});
+			return;
+		}
 			if (overlapsUI(posHead) || overlapsUI(posHeadTxt)) { posExpanded = !posExpanded; layoutPanel(); return; }
 			if (overlapsUI(idleMinus)) { changeAlpha(true, -5); return; }
 			if (overlapsUI(idlePlus)) { changeAlpha(true, 5); return; }
@@ -663,11 +674,24 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		updateSelBorder();
 
+		// 长按 minus/plus 连续调整
+		if (touchOn(minusBg)) { holdMinusTime += elapsed; if (holdMinusTime >= 0.5 && holdMinusTime % 0.06 < elapsed) changeSize(-1); }
+		else holdMinusTime = 0;
+		if (touchOn(plusBg)) { holdPlusTime += elapsed; if (holdPlusTime >= 0.5 && holdPlusTime % 0.06 < elapsed) changeSize(1); }
+		else holdPlusTime = 0;
+
 		// --- 拖动触控按钮 ---
 		if (options[curOption] == 'Pad-Custom' || options[curOption] == 'Pad-Extra')
 			handleButtonEditing();
 
 		tweenieShit += 180 * elapsed;
+	}
+
+	/** 当前是否按住某个 UI 元素 */
+	function touchOn(o:Dynamic):Bool
+	{
+		if (o == null || !TouchUtil.pressed) return false;
+		return overlapsUI(o);
 	}
 
 	/** 触控点是否落在某个 UI 元素上 */
@@ -814,6 +838,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			if (picked != null)
 			{
 				sizedButton = picked;
+				syncSelectedData();
 				if (TouchUtil.justPressed) beginDrag(TouchUtil.touch, picked);
 			}
 		}
@@ -886,6 +911,13 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	}
 
 	// ---------------------------------------------------------------- 大小
+	/** 把选中按钮的数据同步到面板显示 */
+	function syncSelectedData():Void
+	{
+		refreshSizeLabel();
+		refreshSliders();
+	}
+
 	function currentSizeFactor():Float
 	{
 		if (sizedButton == null) return 1;

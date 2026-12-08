@@ -292,6 +292,13 @@ class Hitbox extends MobileInputManager implements IMobileControls
 
 	private function createHintGraphic(Width:Int, Height:Int, ?drawDesign:Bool = true):FlxGraphic
 	{
+		// hidden 模式：不占任何视觉空间，避免留下空白带
+		if (Options.hitboxType == 'hidden')
+		{
+			var empty:BitmapData = new BitmapData(1, 1, true, 0x00000000);
+			return FlxG.bitmap.add(empty);
+		}
+
 		var w:Int = Std.int(Math.max(Width, 1));
 		var h:Int = Std.int(Math.max(Height, 1));
 		var bitmap:BitmapData = new BitmapData(w, h, true, 0);
