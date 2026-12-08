@@ -211,7 +211,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		panelX = FlxG.width - PW - 24;
 		panelY = FlxG.height - PH - 24;
 
-		panelBg = MobileUIStyle.roundRectSprite(PW, PH, 16, 0xF00E1420);
+		panelBg = uiSprite('panel', PW, 400);
 		panelBg.cameras = [ui];
 		add(panelBg);
 
@@ -222,7 +222,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		add(panelTitle);
 
 		// 选项行
-		arrowL = MobileUIStyle.roundRectSprite(30, 30, 8, C_BTN);
+		arrowL = uiSprite('small', 30, 30);
 		arrowL.cameras = [ui]; add(arrowL);
 		arrowLTxt = new FlxText(0, 0, 30, "\u2039", 20);
 		arrowLTxt.setFormat(font, 20, C_MUTED, FlxTextAlign.CENTER);
@@ -232,7 +232,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		itemText.setFormat(font, 22, C_TEXT, FlxTextAlign.CENTER);
 		itemText.cameras = [ui]; add(itemText);
 
-		arrowR = MobileUIStyle.roundRectSprite(30, 30, 8, C_BTN);
+		arrowR = uiSprite('small', 30, 30);
 		arrowR.cameras = [ui]; add(arrowR);
 		arrowRTxt = new FlxText(0, 0, 30, "\u203A", 20);
 		arrowRTxt.setFormat(font, 20, C_MUTED, FlxTextAlign.CENTER);
@@ -243,7 +243,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		nudgeD = makeBtn("\u2193"); nudgeR = makeBtn("\u2192");
 
 		// SIZE 行
-		minusBg = MobileUIStyle.roundRectSprite(34, 34, 9, C_BTN);
+		minusBg = uiSprite('small', 34, 34);
 		minusBg.cameras = [ui]; add(minusBg);
 		minusTxt = new FlxText(0, 0, 34, "\u2212", 20);
 		minusTxt.setFormat(font, 20, C_TEXT, FlxTextAlign.CENTER);
@@ -253,7 +253,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		sizeLabel.setFormat(font, 18, C_TEXT, FlxTextAlign.CENTER);
 		sizeLabel.cameras = [ui]; add(sizeLabel);
 
-		plusBg = MobileUIStyle.roundRectSprite(34, 34, 9, C_BTN);
+		plusBg = uiSprite('small', 34, 34);
 		plusBg.cameras = [ui]; add(plusBg);
 		plusTxt = new FlxText(0, 0, 34, "+", 20);
 		plusTxt.setFormat(font, 20, C_TEXT, FlxTextAlign.CENTER);
@@ -268,7 +268,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		// 底部三个按钮
 		var bw:Int = 96;
-		saveBg = MobileUIStyle.roundRectSprite(bw, 38, 9, 0xFF1B4B2E);
+		saveBg = uiSprite('btn_save', bw, 38);
 		saveBg.cameras = [ui]; add(saveBg);
 		var svTxt:FlxText = new FlxText(0, 0, bw, "SAVE", 15);
 		svTxt.setFormat(font, 15, C_GREEN, FlxTextAlign.CENTER);
@@ -276,7 +276,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		add(svTxt);
 		saveTxt = svTxt;
 
-		resetBg = MobileUIStyle.roundRectSprite(bw, 38, 9, 0xFF4B2E1B);
+		resetBg = uiSprite('btn_reset', bw, 38);
 		resetBg.cameras = [ui]; add(resetBg);
 		var rsTxt:FlxText = new FlxText(0, 0, bw, "RESET", 15);
 		rsTxt.setFormat(font, 15, C_AMBER, FlxTextAlign.CENTER);
@@ -284,7 +284,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		add(rsTxt);
 		resetTxt = rsTxt;
 
-		backBg = MobileUIStyle.roundRectSprite(bw, 38, 9, 0xFF4B1B22);
+		backBg = uiSprite('btn_exit', bw, 38);
 		backBg.cameras = [ui]; add(backBg);
 		backText = new FlxText(0, 0, bw, "EXIT", 15);
 		backText.setFormat(font, 15, C_PINK, FlxTextAlign.CENTER);
@@ -298,23 +298,23 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		styleTxt.cameras = [ui]; add(styleTxt);
 
 		// 选中按钮的边框（不靠发光，直接画框）
-		selBorder = MobileUIStyle.rectOutline(64, 64, 3, C_CYAN);
+		selBorder = uiSprite('sel', 84, 84);
 		selBorder.visible = false;
 		selBorder.cameras = [ui];
 		add(selBorder);
 
 		// IDLE / PRESSED 滑条
-		idleTrack = MobileUIStyle.roundRectSprite(120, 8, 4, 0xFF22304A);
+		idleTrack = uiSprite('track', 120, 8);
 		idleTrack.cameras = [ui]; add(idleTrack);
-		idleFill = MobileUIStyle.roundRectSprite(120, 8, 4, C_CYAN);
+		idleFill = uiSprite('fill', 120, 8);
 		idleFill.cameras = [ui]; add(idleFill);
-		pressTrack = MobileUIStyle.roundRectSprite(120, 8, 4, 0xFF22304A);
+		pressTrack = uiSprite('track', 120, 8);
 		pressTrack.cameras = [ui]; add(pressTrack);
-		pressFill = MobileUIStyle.roundRectSprite(120, 8, 4, C_PURPLE);
+		pressFill = uiSprite('fillp', 120, 8);
 		pressFill.cameras = [ui]; add(pressFill);
 
 		// 折叠按钮（标题右侧）
-		foldBtn = MobileUIStyle.roundRectSprite(24, 24, 7, C_BTN);
+		foldBtn = uiSprite('small', 24, 24);
 		foldBtn.cameras = [ui]; add(foldBtn);
 		foldTxt = new FlxText(0, 0, 24, "\u25BE", 14);
 		foldTxt.setFormat(font, 14, C_MUTED, FlxTextAlign.CENTER);
@@ -352,6 +352,18 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		for (o in panelItems)
 			if (o != null) Reflect.setProperty(o, "antialiasing", true);
+	}
+
+	/** 从预渲染 PNG 加载 UI 元素，并缩放到目标尺寸 */
+	function uiSprite(name:String, w:Float, h:Float):FlxSprite
+	{
+		var sp = new FlxSprite();
+		sp.loadGraphic(Paths.getPath('images/mobile/ui/' + name + '.png'));
+		sp.antialiasing = true;
+		if (sp.width > 0 && w > 0) sp.scale.set(w / sp.width, (h > 0 ? h / sp.height : w / sp.width));
+		sp.updateHitbox();
+		sp.cameras = [ui];
+		return sp;
 	}
 
 	function makeMini():FlxSprite
@@ -397,7 +409,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		// 折叠时高度只有标题栏
 		var PH:Int = panelCollapsed ? 44 : 396;
-		panelBg.loadGraphic(MobileUIStyle.roundRect(PW, PH, 16, 0xF00E1420));
+		// 面板用预渲染 PNG；折叠时按比例压高度（不做九宫格）
+		panelBg.scale.set(PW / panelBg.frameWidth, (panelCollapsed ? 44 : 400) / panelBg.frameHeight);
 		panelBg.setPosition(px, py);
 
 		panelTitle.setPosition(px + 16, py + 12);
