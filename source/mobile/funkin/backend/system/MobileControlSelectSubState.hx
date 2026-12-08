@@ -378,8 +378,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			if (o != null) Reflect.setProperty(o, "antialiasing", true);
 	}
 
-	/** 按目标高度调整九宫格：四角不动形状，只挪位置；边和中心拉伸 */
-	function layoutNine(height:Float):Void
+	/** 按目标高度和位置调整九宫格（FlxTypedGroup 没有 x/y，必须逐个设）
+	 */
+	function layoutNine(height:Float, ox:Float = 0, oy:Float = 0):Void
 	{
 		if (panelNine == null || panelNine.length < 9) return;
 
@@ -394,12 +395,25 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var el = panelNine.members[6], er = panelNine.members[7];
 		var ec = panelNine.members[8];
 
-		bl.y = height - c; br.y = height - c;
-		el.y = c; el.scale.y = midH / el.frameHeight;
-		er.y = c; er.scale.y = midH / er.frameHeight;
-		ec.y = c; ec.scale.y = midH / ec.frameHeight; ec.scale.x = midW / ec.frameWidth;
+		tl.setPosition(ox, oy);
+		tr.setPosition(ox + PW - c, oy);
+		bl.setPosition(ox, oy + height - c);
+		br.setPosition(ox + PW - c, oy + height - c);
+
+		et.setPosition(ox + c, oy);
 		et.scale.x = midW / et.frameWidth;
-		eb.y = height - c; eb.scale.x = midW / eb.frameWidth;
+
+		eb.setPosition(ox + c, oy + height - c);
+		eb.scale.x = midW / eb.frameWidth;
+
+		el.setPosition(ox, oy + c);
+		el.scale.y = midH / el.frameHeight;
+
+		er.setPosition(ox + PW - c, oy + c);
+		er.scale.y = midH / er.frameHeight;
+
+		ec.setPosition(ox + c, oy + c);
+		ec.scale.set(midW / ec.frameWidth, midH / ec.frameHeight);
 	}
 
 	/** 从预渲染 PNG 加载 UI 元素，并缩放到目标尺寸 */
@@ -459,9 +473,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var isHb:Bool = (options[curOption] == 'Hitbox');
 		var PH:Int = panelCollapsed ? 138 : (isHb ? 300 : 396);
 		localPanelH = panelCollapsed ? 138 : PH;
-		panelNine.x = px;
-		panelNine.y = py;
-		layoutNine(localPanelH);
+		layoutNine(localPanelH, px, py);
 
 		panelTitle.setPosition(px + 16, py + 12);
 		foldBtn.setPosition(px + PW - 40, py + 10);
@@ -761,7 +773,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			var isHb3:Bool = (options[curOption] == 'Hitbox');
 			var targetH2:Float = panelCollapsed ? 138 : (isHb3 ? 300 : 396);
 			localPanelH += (targetH2 - localPanelH) * Math.min(1, elapsed * 22);
-			layoutNine(localPanelH);
+			layoutNine(localPanelH, panelX, panelY);
 		}
 
 		updateSelBorder();
