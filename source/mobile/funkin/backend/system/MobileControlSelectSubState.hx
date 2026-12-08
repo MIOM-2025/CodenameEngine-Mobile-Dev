@@ -708,6 +708,22 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		return ok;
 	}
 
+	/** 选中按钮的边框跟随 */
+	function updateSelBorder():Void
+	{
+		if (selBorder == null) return;
+		if (sizedButton == null || !sizedButton.visible)
+		{
+			selBorder.visible = false;
+			return;
+		}
+		selBorder.visible = true;
+		var w:Float = sizedButton.width + 10;
+		var h:Float = sizedButton.height + 10;
+		selBorder.scale.set(w / selBorder.frameWidth, h / selBorder.frameHeight);
+		selBorder.setPosition(sizedButton.x - 5, sizedButton.y - 5);
+	}
+
 	/** 调整判定区透明度（游戏内生效） */
 	function changeAlpha(idle:Bool, d:Int):Void
 	{
