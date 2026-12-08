@@ -2,6 +2,7 @@ package mobile.objects;
 
 #if TOUCH_CONTROLS
 import flixel.graphics.FlxGraphic;
+import flixel.math.FlxMath;
 import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.graphics.frames.FlxTileFrames;
 import flixel.group.FlxSpriteGroup;
@@ -243,6 +244,20 @@ class TouchPad extends MobileInputManager implements IMobileControls
 		}
 
 		#if TOUCH_CONTROLS
+		// 按下 / 松开时的透明度（待机用 hitboxAlphaIdle，按下用 hitboxAlphaPressed）
+		var idleA:Float = FlxMath.bound(Options.hitboxAlphaIdle / 100, 0, 1);
+		var pressA:Float = FlxMath.bound(Options.hitboxAlphaPressed / 100, 0, 1);
+		button.alpha = Math.max(idleA, 0.35);
+
+		button.onDown.callback = function()
+		{
+			button.alpha = Math.max(pressA, 0.35);
+		};
+		button.onUp.callback = button.onOut.callback = function()
+		{
+			button.alpha = Math.max(idleA, 0.35);
+		};
+
 		MobileTouchOverlay.track(button);
 		#end
 
