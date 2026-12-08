@@ -53,6 +53,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 	// ===== 悬浮窗 =====
 	var panelBg:FlxSprite;
+	var panelTex:String = "";
 	var panelTitle:FlxText;
 	var panelItems:Array<Dynamic> = [];
 	var panelX:Float = 0;
@@ -409,8 +410,18 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		// 折叠时高度只有标题栏
 		var PH:Int = panelCollapsed ? 44 : 396;
-		// 面板用预渲染 PNG；折叠时按比例压高度（不做九宫格）
-		panelBg.scale.set(PW / panelBg.frameWidth, (panelCollapsed ? 44 : 400) / panelBg.frameHeight);
+		// 折叠/展开用两张不同比例的 PNG，绝不拉伸变形
+		var wantTex:String = panelCollapsed ? 'titlebar' : 'panel';
+		if (panelTex != wantTex)
+		{
+			panelTex = wantTex;
+			panelBg.loadGraphic(Paths.getPath('images/mobile/ui/' + wantTex + '.png'));
+			panelBg.antialiasing = true;
+			var tw:Float = 340;
+			var th:Float = panelCollapsed ? 44 : 400;
+			panelBg.scale.set(tw / panelBg.frameWidth, th / panelBg.frameHeight);
+			panelBg.updateHitbox();
+		}
 		panelBg.setPosition(px, py);
 
 		panelTitle.setPosition(px + 16, py + 12);
@@ -634,9 +645,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			panelCollapsed = !panelCollapsed;
 			layoutPanel();
 			// 折叠/展开先快后慢的缩放反馈
-			FlxTween.cancelTweensOf(panelBg.scale);
-			panelBg.scale.y = panelCollapsed ? 0.9 : 1.0;
-			FlxTween.tween(panelBg.scale, {y: 1.0}, 0.22, {ease: FlxEase.quartOut});
+			FlxTween.cancelTweensOf(panelBg);
+			panelBg.alpha = 0.65;
+			FlxTween.tween(panelBg, {alpha: 1.0}, 0.22, {ease: FlxEase.quartOut});
 			return;
 		}
 			if (overlapsUI(posHead) || overlapsUI(posHeadTxt)) { posExpanded = !posExpanded; layoutPanel(); return; }
