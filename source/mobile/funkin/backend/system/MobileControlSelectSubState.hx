@@ -54,6 +54,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	// ===== 悬浮窗 =====
 	var panelBg:FlxSprite;
 	var panelTex:String = "";
+	var panelBody:FlxSprite;
 	var panelTitle:FlxText;
 	var panelItems:Array<Dynamic> = [];
 	var panelX:Float = 0;
@@ -212,9 +213,14 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		panelX = FlxG.width - PW - 24;
 		panelY = FlxG.height - PH - 24;
 
-		panelBg = uiSprite('panel', PW, 400);
+		// 面板 = 标题栏(固定44) + 主体(纯色，可压缩不变形)
+		panelBg = uiSprite('titlebar', PW, 44);
 		panelBg.cameras = [ui];
 		add(panelBg);
+
+		panelBody = uiSprite('body', PW, 356);
+		panelBody.cameras = [ui];
+		add(panelBody);
 
 		// 标题（拖动区）
 		panelTitle = new FlxText(0, 0, PW - 20, "MOBILE CONTROLS", 18);
@@ -394,7 +400,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	/** 面板里所有元素，移动面板时一起动 */
 	function buildPanelList():Void
 	{
-		panelItems = [panelBg, panelTitle, foldBtn, foldTxt, styleBg, styleTxt, arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
+		panelItems = [panelBg, panelBody, panelTitle, foldBtn, foldTxt, styleBg, styleTxt, arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
 			posHead, posHeadTxt, nudgeL, nudgeU, nudgeD, nudgeR,
 			minusBg, minusTxt, sizeLabel, plusBg, plusTxt,
 			idleLabel, pressLabel, idleMinus, idlePlus, idleVal, pressMinus, pressPlus, pressVal,
@@ -410,19 +416,14 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		// 折叠时高度只有标题栏
 		var PH:Int = panelCollapsed ? 44 : 396;
-		// 折叠/展开用两张不同比例的 PNG，绝不拉伸变形
-		var wantTex:String = panelCollapsed ? 'titlebar' : 'panel';
-		if (panelTex != wantTex)
-		{
-			panelTex = wantTex;
-			panelBg.loadGraphic(Paths.getPath('images/mobile/ui/' + wantTex + '.png'));
-			panelBg.antialiasing = true;
-			var tw:Float = 340;
-			var th:Float = panelCollapsed ? 44 : 400;
-			panelBg.scale.set(tw / panelBg.frameWidth, th / panelBg.frameHeight);
-			panelBg.updateHitbox();
-		}
 		panelBg.setPosition(px, py);
+		panelBg.scale.set(PW / panelBg.frameWidth, 44 / panelBg.frameHeight);
+
+		// 主体高度：展开 356，折叠 0（纯色区域压缩不会变形）
+		var bodyH:Float = panelCollapsed ? 0 : 356;
+		panelBody.setPosition(px, py + 44);
+		panelBody.scale.set(PW / panelBody.frameWidth, bodyH / panelBody.frameHeight);
+		panelBody.visible = bodyH > 1;
 
 		panelTitle.setPosition(px + 16, py + 12);
 		foldBtn.setPosition(px + PW - 40, py + 10);
@@ -645,9 +646,11 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			panelCollapsed = !panelCollapsed;
 			layoutPanel();
 			// 折叠/展开先快后慢的缩放反馈
-			FlxTween.cancelTweensOf(panelBg);
-			panelBg.alpha = 0.65;
-			FlxTween.tween(panelBg, {alpha: 1.0}, 0.22, {ease: FlxEase.quartOut});
+			// 主体高度动画：先快后慢
+			var targetH:Float = panelCollapsed ? 0 : 356;
+			FlxTween.cancelTweensOf(panelBody.scale);
+			FlxTween.tween(panelBody.scale, {y: targetH / panelBody.frameHeight}, 0.30, {ease: FlxEase.quartOut});
+			panelBody.visible = true;
 			return;
 		}
 			if (overlapsUI(posHead) || overlapsUI(posHeadTxt)) { posExpanded = !posExpanded; layoutPanel(); return; }
