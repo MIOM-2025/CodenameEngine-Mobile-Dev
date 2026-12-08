@@ -4,6 +4,7 @@ package mobile.funkin.backend.system;
 import openfl.display.BitmapData;
 import openfl.geom.Rectangle;
 import flixel.FlxSprite;
+import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.math.FlxMath;
 import flixel.util.FlxColor;
 
@@ -163,6 +164,40 @@ class MobileUIStyle
 		s.loadGraphic(bmp);
 		s.antialiasing = true;
 		return s;
+	}
+
+	/**
+	 * 九宫格拼出任意宽高的圆角面板（四角不变形）。
+	 * 素材来自网页预渲染：nine_tl/tr/bl/br 角、nine_et/eb/el/er 边、nine_ec 中心。
+	 */
+	public static function nineSlice(w:Float, h:Float, corner:Float = 16):FlxTypedGroup<FlxSprite>
+	{
+		var g = new FlxTypedGroup<FlxSprite>();
+		var c:Float = corner;
+		var midW:Float = Math.max(1, w - c * 2);
+		var midH:Float = Math.max(1, h - c * 2);
+
+		function put(name:String, x:Float, y:Float, sw:Float, sh:Float):Void
+		{
+			var sp = new FlxSprite();
+			sp.loadGraphic(funkin.backend.assets.Paths.getPath("images/mobile/ui/" + name + ".png"));
+			sp.antialiasing = true;
+			if (sp.width > 0) sp.scale.set(sw / sp.width, sh / sp.height);
+			sp.setPosition(x, y);
+			g.add(sp);
+		}
+
+		put("nine_tl", 0, 0, c, c);
+		put("nine_tr", w - c, 0, c, c);
+		put("nine_bl", 0, h - c, c, c);
+		put("nine_br", w - c, h - c, c, c);
+		put("nine_et", c, 0, midW, c);
+		put("nine_eb", c, h - c, midW, c);
+		put("nine_el", 0, c, c, midH);
+		put("nine_er", w - c, c, c, midH);
+		put("nine_ec", c, c, midW, midH);
+
+		return g;
 	}
 
 	/** 矩形描边（用于选中按钮的边框） */

@@ -55,6 +55,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var panelBg:FlxSprite;
 	var panelTex:String = "";
 	var panelBody:FlxSprite;
+	var panelNine:FlxTypedGroup<FlxSprite>;
+	var localPanelH:Float = 396;
 	var panelTitle:FlxText;
 	var panelItems:Array<Dynamic> = [];
 	var panelX:Float = 0;
@@ -214,14 +216,14 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		panelX = 24;
 		panelY = 24;
 
-		// 面板 = 标题栏(固定44) + 主体(纯色，可压缩不变形)
-		panelBg = uiSprite('titlebar', PW, 44);
-		panelBg.cameras = [ui];
-		add(panelBg);
+		// 面板用九宫格：任意高度圆角都不会变形
+		panelNine = MobileUIStyle.nineSlice(PW, 396, 16);
+		panelNine.cameras = [ui];
+		add(panelNine);
 
-		panelBody = uiSprite('body', PW, 356);
-		panelBody.cameras = [ui];
-		add(panelBody);
+		// 占位，保持字段非空（避免其它逻辑判空）
+		panelBg = new FlxSprite();
+		panelBody = new FlxSprite();
 
 		// 标题（拖动区）
 		panelTitle = new FlxText(0, 0, PW - 20, "MOBILE CONTROLS", 18);
@@ -376,6 +378,30 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			if (o != null) Reflect.setProperty(o, "antialiasing", true);
 	}
 
+	/** 按目标高度调整九宫格：四角不动形状，只挪位置；边和中心拉伸 */
+	function layoutNine(height:Float):Void
+	{
+		if (panelNine == null || panelNine.length < 9) return;
+
+		var PW:Float = 340;
+		var c:Float = 16;
+		var midW:Float = PW - c * 2;
+		var midH:Float = Math.max(1, height - c * 2);
+
+		var tl = panelNine.members[0], tr = panelNine.members[1];
+		var bl = panelNine.members[2], br = panelNine.members[3];
+		var et = panelNine.members[4], eb = panelNine.members[5];
+		var el = panelNine.members[6], er = panelNine.members[7];
+		var ec = panelNine.members[8];
+
+		bl.y = height - c; br.y = height - c;
+		el.y = c; el.scale.y = midH / el.frameHeight;
+		er.y = c; er.scale.y = midH / er.frameHeight;
+		ec.y = c; ec.scale.y = midH / ec.frameHeight; ec.scale.x = midW / ec.frameWidth;
+		et.scale.x = midW / et.frameWidth;
+		eb.y = height - c; eb.scale.x = midW / eb.frameWidth;
+	}
+
 	/** 从预渲染 PNG 加载 UI 元素，并缩放到目标尺寸 */
 	function uiSprite(name:String, w:Float, h:Float):FlxSprite
 	{
@@ -432,12 +458,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// 高度按内容实时计算
 		var isHb:Bool = (options[curOption] == 'Hitbox');
 		var PH:Int = panelCollapsed ? 138 : (isHb ? 300 : 396);
-		panelBg.setPosition(px, py);
-		panelBg.scale.set(PW / panelBg.frameWidth, 44 / panelBg.frameHeight);
-
-		// 主体高度由 updateModern 平滑插值，这里只定位
-		panelBody.setPosition(px, py + 44);
-		panelBody.visible = true;
+		localPanelH = panelCollapsed ? 138 : PH;
+		panelNine.setPosition(px, py);
+		layoutNine(localPanelH);
 
 		panelTitle.setPosition(px + 16, py + 12);
 		foldBtn.setPosition(px + PW - 40, py + 10);
