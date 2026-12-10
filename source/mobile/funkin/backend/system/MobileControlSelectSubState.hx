@@ -65,6 +65,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var panelTex:String = "";
 	var panelBody:FlxSprite;
 	var panelNine:FlxTypedGroup<FlxSprite>;
+	var panelImg:FlxSprite;
+	var panelTexName:String = "";
 	var localPanelH:Float = 396;
 	var panelTitle:FlxText;
 	var panelItems:Array<Dynamic> = [];
@@ -230,12 +232,13 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		panelX = 24;
 		panelY = 24;
 
-		// 面板用九宫格：任意高度圆角都不会变形
-		panelNine = MobileUIStyle.nineSlice(PW, 396, 16);
-		panelNine.cameras = [ui];
-		add(panelNine);
+		// 面板用网页 1:1 渲染的整图（含阴影），不做任何缩放
+		panelImg = new FlxSprite();
+		panelImg.loadGraphic(Paths.getPath('images/mobile/ui/panel_fold.png'));
+		panelImg.antialiasing = true;
+		panelImg.cameras = [ui];
+		add(panelImg);
 
-		// 占位，保持字段非空（避免其它逻辑判空）
 		panelBg = new FlxSprite();
 		panelBody = new FlxSprite();
 
@@ -248,7 +251,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// 选项行
 		arrowL = stripSprite(FR_LEFT, 30);
 		arrowL.cameras = [ui]; add(arrowL);
-		arrowLTxt = new FlxSprite();
+		arrowLTxt = new FlxSprite(); arrowLTxt.visible = false;
 
 		add(arrowLTxt);
 
@@ -258,7 +261,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		arrowR = stripSprite(FR_RIGHT, 30);
 		arrowR.cameras = [ui]; add(arrowR);
-		arrowRTxt = new FlxSprite();
+		arrowRTxt = new FlxSprite(); arrowRTxt.visible = false;
 
 		add(arrowRTxt);
 
@@ -269,7 +272,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// SIZE 行
 		minusBg = stripSprite(FR_MINUS, 34);
 		minusBg.cameras = [ui]; add(minusBg);
-		minusTxt = new FlxSprite();
+		minusTxt = new FlxSprite(); minusTxt.visible = false;
 
 		add(minusTxt);
 
@@ -279,7 +282,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		plusBg = stripSprite(FR_PLUS, 34);
 		plusBg.cameras = [ui]; add(plusBg);
-		plusTxt = new FlxSprite();
+		plusTxt = new FlxSprite(); plusTxt.visible = false;
 
 		add(plusTxt);
 
@@ -445,20 +448,18 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		sp.animation.frameIndex = frame;
 		sp.antialiasing = true;
 		sp.origin.set(0, 0);
-		sp.scale.set(size / 34, size / 34);
 		sp.updateHitbox();
 		sp.cameras = [ui];
 		return sp;
 	}
 
-	/** 从预渲染 PNG 加载 UI 元素，并缩放到目标尺寸 */
-	function uiSprite(name:String, w:Float, h:Float):FlxSprite
+	/** 从预渲染 PNG 加载 UI 元素；尺寸参数仅用于断言，实际按 1:1 原始像素显示 */
+	function uiSprite(name:String, ?w:Float = 0, ?h:Float = 0):FlxSprite
 	{
 		var sp = new FlxSprite();
 		sp.loadGraphic(Paths.getPath('images/mobile/ui/' + name + '.png'));
 		sp.antialiasing = true;
 		sp.origin.set(0, 0);
-		if (sp.width > 0 && w > 0) sp.scale.set(w / sp.width, (h > 0 ? h / sp.height : w / sp.width));
 		sp.updateHitbox();
 		sp.cameras = [ui];
 		return sp;
@@ -510,8 +511,15 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// 高度按内容实时计算
 		var isHb:Bool = (options[curOption] == 'Hitbox');
 		var PH:Int = panelCollapsed ? 138 : (isHb ? 300 : 396);
-		localPanelH = panelCollapsed ? 138 : PH;
-		layoutNine(localPanelH, px, py);
+		var texName:String = panelCollapsed ? 'panel_fold' : 'panel_open';
+		if (panelTexName != texName)
+		{
+			panelTexName = texName;
+			panelImg.loadGraphic(Paths.getPath('images/mobile/ui/' + texName + '.png'));
+			panelImg.antialiasing = true;
+			panelImg.updateHitbox();
+		}
+		panelImg.setPosition(px, py);
 
 		panelTitle.x = px + 16;
 		panelTitle.y = py + (44 - panelTitle.height) * 0.5;
@@ -570,12 +578,12 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		}
 
 		// 选项行
-		arrowL.setPosition(px + 16, py + 52);
+		arrowL.setPosition(px + 14, py + 52);
 		arrowLTxt.setPosition(arrowL.x + 4, arrowL.y + 4);
 		itemText.x = px + 56;
 		itemText.fieldWidth = PW - 112;
 		itemText.y = arrowL.y + (arrowL.height - itemText.height) * 0.5;
-		arrowR.setPosition(px + PW - 46, py + 52);
+		arrowR.setPosition(px + PW - 48, py + 52);
 		arrowRTxt.setPosition(arrowR.x + 4, arrowR.y + 4);
 
 		// POSITION 折叠条
@@ -823,15 +831,6 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			}
 		}
 		if (TouchUtil.justReleased) draggingSlider = 0;
-
-		// 九宫格高度平滑插值（圆角不变形）
-		if (panelNine != null)
-		{
-			var isHb3:Bool = (options[curOption] == 'Hitbox');
-			var targetH2:Float = panelCollapsed ? 138 : (isHb3 ? 300 : 396);
-			localPanelH += (targetH2 - localPanelH) * Math.min(1, elapsed * 22);
-			layoutNine(localPanelH, panelX, panelY);
-		}
 
 		updateSelBorder();
 
