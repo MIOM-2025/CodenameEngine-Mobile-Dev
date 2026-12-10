@@ -20,6 +20,15 @@ import mobile.objects.Alphabet;
 class MobileControlSelectSubState extends MusicBeatSubstate
 {
 	// ===== 扁平风配色（与预览页一致）=====
+	// btn_strip.png 的帧索引（每格 34×34）
+	static inline var FR_PLAIN:Int = 0;
+	static inline var FR_LEFT:Int = 1;
+	static inline var FR_RIGHT:Int = 2;
+	static inline var FR_MINUS:Int = 3;
+	static inline var FR_PLUS:Int = 4;
+	static inline var FR_FOLD_DOWN:Int = 5;
+	static inline var FR_FOLD_UP:Int = 6;
+
 	static inline var C_BG:Int = 0xFF000000;
 	static inline var C_PANEL:Int = 0xFF0E1420;
 	static inline var C_LINE:Int = 0xFF1B2434;
@@ -237,7 +246,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		add(panelTitle);
 
 		// 选项行
-		arrowL = uiSprite('small_left', 30, 30);
+		arrowL = stripSprite(FR_LEFT, 30);
 		arrowL.cameras = [ui]; add(arrowL);
 		arrowLTxt = new FlxSprite();
 
@@ -247,7 +256,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		itemText.setFormat(font, 17, C_TEXT, FlxTextAlign.CENTER);
 		itemText.cameras = [ui]; add(itemText);
 
-		arrowR = uiSprite('small_right', 30, 30);
+		arrowR = stripSprite(FR_RIGHT, 30);
 		arrowR.cameras = [ui]; add(arrowR);
 		arrowRTxt = new FlxSprite();
 
@@ -258,7 +267,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		nudgeD = makeBtn("\u2193"); nudgeR = makeBtn("\u2192");
 
 		// SIZE 行
-		minusBg = uiSprite('small_minus', 34, 34);
+		minusBg = stripSprite(FR_MINUS, 34);
 		minusBg.cameras = [ui]; add(minusBg);
 		minusTxt = new FlxSprite();
 
@@ -268,7 +277,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		sizeLabel.setFormat(font, 14, C_TEXT, FlxTextAlign.CENTER);
 		sizeLabel.cameras = [ui]; add(sizeLabel);
 
-		plusBg = uiSprite('small_plus', 34, 34);
+		plusBg = stripSprite(FR_PLUS, 34);
 		plusBg.cameras = [ui]; add(plusBg);
 		plusTxt = new FlxSprite();
 
@@ -333,7 +342,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		pressFill.cameras = [ui]; add(pressFill);
 
 		// 折叠按钮（标题右侧）
-		foldBtn = uiSprite('small_plain', 28, 28);
+		foldBtn = stripSprite(FR_PLAIN, 28);
 		foldBtn.cameras = [ui]; add(foldBtn);
 		foldTxt = uiSprite('ic_fold', 18, 18);
 
@@ -428,6 +437,20 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		ec.scale.set(midW / ec.frameWidth, midH / ec.frameHeight);
 	}
 
+	/** 从精灵图取指定帧，显示尺寸统一 34×34（保证对齐） */
+	function stripSprite(frame:Int, size:Float = 34):FlxSprite
+	{
+		var sp = new FlxSprite();
+		sp.loadGraphic(Paths.getPath('images/mobile/ui/btn_strip.png'), true, 34, 34);
+		sp.animation.frameIndex = frame;
+		sp.antialiasing = true;
+		sp.origin.set(0, 0);
+		sp.scale.set(size / 34, size / 34);
+		sp.updateHitbox();
+		sp.cameras = [ui];
+		return sp;
+	}
+
 	/** 从预渲染 PNG 加载 UI 元素，并缩放到目标尺寸 */
 	function uiSprite(name:String, w:Float, h:Float):FlxSprite
 	{
@@ -494,10 +517,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		panelTitle.y = py + (44 - panelTitle.height) * 0.5;
 		foldBtn.setPosition(px + PW - 40, py + 10);
 		foldTxt.setPosition(px + PW - 40 + 3, py + 12 + 3);
-		foldBtn.loadGraphic(Paths.getPath('images/mobile/ui/' + (panelCollapsed ? 'small_fold_up' : 'small_fold_down') + '.png'));
-		foldBtn.origin.set(0, 0);
-		foldBtn.scale.set(28 / foldBtn.frameWidth, 28 / foldBtn.frameHeight);
-		foldBtn.updateHitbox();
+		foldBtn.animation.frameIndex = panelCollapsed ? FR_FOLD_UP : FR_FOLD_DOWN;
 		foldBtn.setPosition(px + PW - 40, py + 8);
 
 		var showBody:Bool = !panelCollapsed;
