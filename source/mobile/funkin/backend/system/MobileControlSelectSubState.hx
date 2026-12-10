@@ -73,6 +73,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var foldTxt:FlxSprite;
 	var posHead:FlxSprite;
 	var posHeadTxt:FlxText;
+	var posTri:FlxSprite;
 	var styleBg:FlxSprite;
 	var styleTxt:FlxText;
 	var selBorder:FlxSprite;
@@ -210,7 +211,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	// ================================================================
 	function buildModernUI():Void
 	{
-		var font:String = Paths.font("vcr.ttf");
+		var font:String = Paths.font("uniform-ultra.ttf");
 		var PW:Int = 340;
 		var PH:Int = 300;
 		panelX = 24;
@@ -226,8 +227,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		panelBody = new FlxSprite();
 
 		// 标题（拖动区）
-		panelTitle = new FlxText(0, 0, PW - 20, "MOBILE CONTROLS", 18);
-		panelTitle.setFormat(font, 18, C_CYAN, FlxTextAlign.LEFT);
+		panelTitle = new FlxText(0, 0, PW - 20, "MOBILE CONTROLS", 13);
+		panelTitle.setFormat(font, 13, C_CYAN, FlxTextAlign.LEFT);
 		panelTitle.cameras = [ui];
 		add(panelTitle);
 
@@ -238,8 +239,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		add(arrowLTxt);
 
-		itemText = new FlxText(0, 0, PW - 100, "", 22);
-		itemText.setFormat(font, 22, C_TEXT, FlxTextAlign.CENTER);
+		itemText = new FlxText(0, 0, PW - 100, "", 17);
+		itemText.setFormat(font, 17, C_TEXT, FlxTextAlign.CENTER);
 		itemText.cameras = [ui]; add(itemText);
 
 		arrowR = uiSprite('small', 30, 30);
@@ -259,8 +260,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		add(minusTxt);
 
-		sizeLabel = new FlxText(0, 0, 100, "100%", 18);
-		sizeLabel.setFormat(font, 18, C_TEXT, FlxTextAlign.CENTER);
+		sizeLabel = new FlxText(0, 0, 100, "100%", 14);
+		sizeLabel.setFormat(font, 14, C_TEXT, FlxTextAlign.CENTER);
 		sizeLabel.cameras = [ui]; add(sizeLabel);
 
 		plusBg = uiSprite('small', 34, 34);
@@ -272,39 +273,39 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// SCREEN 行
 		screenBg = MobileUIStyle.roundRectSprite(PW - 40, 40, 10, C_BTN);
 		screenBg.cameras = [ui]; add(screenBg);
-		screenValue = new FlxText(0, 0, PW - 40, "SCREEN: WINDOW", 15);
-		screenValue.setFormat(font, 15, C_CYAN, FlxTextAlign.CENTER);
+		screenValue = new FlxText(0, 0, PW - 40, "SCREEN: WINDOW", 12);
+		screenValue.setFormat(font, 12, C_CYAN, FlxTextAlign.CENTER);
 		screenValue.cameras = [ui]; add(screenValue);
 
 		// 底部三个按钮
 		var bw:Int = 96;
 		saveBg = uiSprite('btn_save', bw, 38);
 		saveBg.cameras = [ui]; add(saveBg);
-		var svTxt:FlxText = new FlxText(0, 0, bw, "SAVE", 15);
-		svTxt.setFormat(font, 15, C_GREEN, FlxTextAlign.CENTER);
+		var svTxt:FlxText = new FlxText(0, 0, bw, "SAVE", 12);
+		svTxt.setFormat(font, 12, C_GREEN, FlxTextAlign.CENTER);
 		svTxt.cameras = [ui];
 		add(svTxt);
 		saveTxt = svTxt;
 
 		resetBg = uiSprite('btn_reset', bw, 38);
 		resetBg.cameras = [ui]; add(resetBg);
-		var rsTxt:FlxText = new FlxText(0, 0, bw, "RESET", 15);
-		rsTxt.setFormat(font, 15, C_AMBER, FlxTextAlign.CENTER);
+		var rsTxt:FlxText = new FlxText(0, 0, bw, "RESET", 12);
+		rsTxt.setFormat(font, 12, C_AMBER, FlxTextAlign.CENTER);
 		rsTxt.cameras = [ui];
 		add(rsTxt);
 		resetTxt = rsTxt;
 
 		backBg = uiSprite('btn_exit', bw, 38);
 		backBg.cameras = [ui]; add(backBg);
-		backText = new FlxText(0, 0, bw, "EXIT", 15);
-		backText.setFormat(font, 15, C_PINK, FlxTextAlign.CENTER);
+		backText = new FlxText(0, 0, bw, "EXIT", 12);
+		backText.setFormat(font, 12, C_PINK, FlxTextAlign.CENTER);
 		backText.cameras = [ui]; add(backText);
 
 		// Hitbox 样式切换（仅 Hitbox 模式显示）
 		styleBg = MobileUIStyle.roundRectSprite(300, 34, 9, C_BTN);
 		styleBg.cameras = [ui]; add(styleBg);
-		styleTxt = new FlxText(0, 0, 300, "STYLE: WHITE", 14);
-		styleTxt.setFormat(font, 14, C_CYAN, FlxTextAlign.CENTER);
+		styleTxt = new FlxText(0, 0, PW - 40, "STYLE: WHITE", 12);
+		styleTxt.setFormat(font, 12, C_CYAN, FlxTextAlign.CENTER);
 		styleTxt.cameras = [ui]; add(styleTxt);
 
 		// 选中按钮的边框（不靠发光，直接画框）
@@ -335,17 +336,20 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// POSITION 折叠条
 		posHead = MobileUIStyle.roundRectSprite(PW - 40, 28, 8, C_BTN);
 		posHead.cameras = [ui]; add(posHead);
-		posHeadTxt = new FlxText(0, 0, PW - 60, "POSITION  \u25B8", 12);
-		posHeadTxt.setFormat(font, 12, C_MUTED, FlxTextAlign.LEFT);
+		posHeadTxt = new FlxText(0, 0, PW - 60, "POSITION", 10);
+		posHeadTxt.setFormat(font, 10, C_MUTED, FlxTextAlign.LEFT);
 		posHeadTxt.cameras = [ui]; add(posHeadTxt);
 
+		posTri = uiSprite('ic_foldc', 12, 12);
+		add(posTri);
+
 		// IDLE / PRESSED 透明度
-		idleLabel = new FlxText(0, 0, 120, "IDLE ALPHA", 11);
-		idleLabel.setFormat(font, 11, C_MUTED, FlxTextAlign.LEFT);
+		idleLabel = new FlxText(0, 0, 110, "IDLE ALPHA", 9);
+		idleLabel.setFormat(font, 9, C_MUTED, FlxTextAlign.LEFT);
 		idleLabel.cameras = [ui]; add(idleLabel);
 
-		pressLabel = new FlxText(0, 0, 120, "PRESSED ALPHA", 11);
-		pressLabel.setFormat(font, 11, C_MUTED, FlxTextAlign.LEFT);
+		pressLabel = new FlxText(0, 0, 110, "PRESSED ALPHA", 9);
+		pressLabel.setFormat(font, 9, C_MUTED, FlxTextAlign.LEFT);
 		pressLabel.cameras = [ui]; add(pressLabel);
 
 		idleMinus = makeMini(); idlePlus = makeMini();
@@ -429,8 +433,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 	function makeMiniVal(txt:String):FlxText
 	{
-		var t = new FlxText(0, 0, 34, txt, 12);
-		t.setFormat(Paths.font("vcr.ttf"), 12, C_TEXT, FlxTextAlign.CENTER);
+		var t = new FlxText(0, 0, 34, txt, 10);
+		t.setFormat(Paths.font("uniform-ultra.ttf"), 10, C_TEXT, FlxTextAlign.CENTER);
 		t.cameras = [ui];
 		add(t);
 		return t;
@@ -447,7 +451,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	function buildPanelList():Void
 	{
 		panelItems = [panelTitle, foldBtn, foldTxt, styleBg, styleTxt, arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
-			posHead, posHeadTxt, nudgeL, nudgeU, nudgeD, nudgeR,
+			posHead, posHeadTxt, posTri, nudgeL, nudgeU, nudgeD, nudgeR,
 			minusBg, minusTxt, sizeLabel, plusBg, plusTxt,
 			idleLabel, pressLabel, idleMinus, idlePlus, idleVal, pressMinus, pressPlus, pressVal,
 			screenBg, screenValue, saveBg, saveTxt, resetBg, resetTxt, backBg, backText];
@@ -470,7 +474,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		foldBtn.setPosition(px + PW - 40, py + 10);
 		foldTxt.setPosition(px + PW - 40 + 3, py + 12 + 3);
 		foldTxt.loadGraphic(Paths.getPath('images/mobile/ui/' + (panelCollapsed ? 'ic_foldc' : 'ic_fold') + '.png'));
+		foldTxt.origin.set(0, 0);
 		foldTxt.scale.set(18 / foldTxt.frameWidth, 18 / foldTxt.frameHeight);
+		foldTxt.setPosition(px + PW - 40 + 3, py + 12 + 3);
 
 		var showBody:Bool = !panelCollapsed;
 		var isHitbox:Bool = (options[curOption] == 'Hitbox');
@@ -495,11 +501,11 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			arrowRTxt.setPosition(px + PW - 40 + 4, py + 50 + 4);
 
 			saveBg.setPosition(px + 14, py + 88);
-			saveTxt.setPosition(px + 14, py + 98);
+			saveTxt.setPosition(px + 14, py + 100);
 			resetBg.setPosition(px + 120, py + 88);
-			resetTxt.setPosition(px + 120, py + 98);
+			resetTxt.setPosition(px + 120, py + 100);
 			backBg.setPosition(px + 226, py + 88);
-			backText.setPosition(px + 226, py + 98);
+			backText.setPosition(px + 226, py + 100);
 			return;
 		}
 
@@ -508,7 +514,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (isHitbox)
 		{
 			styleBg.setPosition(px + 20, py + 130);
-			styleTxt.setPosition(px + 20, py + 140);
+			styleTxt.setPosition(px + 20, py + 141);
 			styleTxt.text = "STYLE: " + Std.string(Options.hitboxType).toUpperCase();
 		}
 
@@ -528,8 +534,12 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		// POSITION 折叠条
 		posHead.setPosition(px + 20, py + 94);
-		posHeadTxt.setPosition(px + 30, py + 101);
-		posHeadTxt.text = posExpanded ? "POSITION  \u25BE" : "POSITION  \u25B8";
+		posHeadTxt.setPosition(px + 30, py + 103);
+		posTri.loadGraphic(Paths.getPath('images/mobile/ui/' + (posExpanded ? 'ic_fold' : 'ic_foldc') + '.png'));
+		posTri.origin.set(0, 0);
+		posTri.scale.set(12 / posTri.frameWidth, 12 / posTri.frameHeight);
+		posTri.setPosition(px + 96, py + 103);
+
 
 		// 方向键横排：左 ↓ ↑ →
 		var showNudge:Bool = posExpanded;
@@ -551,35 +561,35 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var sy0:Float = posExpanded ? py + 176 : py + 130;
 		minusBg.setPosition(px + 20, sy0);
 		minusTxt.setPosition(minusBg.x + 5, minusBg.y + 5);
-		sizeLabel.setPosition(px + 60, sy0 + 4);
+		sizeLabel.setPosition(px + 58, sy0 + 8);
 		plusBg.setPosition(px + 168, sy0);
 		plusTxt.setPosition(plusBg.x + 5, plusBg.y + 5);
 
 		// IDLE / PRESSED
 		var oy:Float = sy0 + 46;
-		idleLabel.setPosition(px + 20, oy + 5);
-		pressLabel.setPosition(px + 20, oy + 35);
+		idleLabel.setPosition(px + 20, oy + 7);
+		pressLabel.setPosition(px + 20, oy + 37);
 		idleTrack.setPosition(px + 130, oy + 6);
 		idleFill.setPosition(px + 130, oy + 6);
-		idleVal.setPosition(px + 256, oy + 1);
+		idleVal.setPosition(px + 258, oy + 2);
 		pressTrack.setPosition(px + 130, oy + 36);
 		pressFill.setPosition(px + 130, oy + 36);
-		pressVal.setPosition(px + 256, oy + 31);
+		pressVal.setPosition(px + 258, oy + 32);
 		refreshSliders();
 
 		// SCREEN
 		var cy:Float = oy + 62;
 		screenBg.setPosition(px + 20, cy);
-		screenValue.setPosition(px + 20, cy + 10);
+		screenValue.setPosition(px + 20, cy + 11);
 
 		// 底部三键
 		var by2:Float = cy + 48;
 		saveBg.setPosition(px + 20, by2);
-		saveTxt.setPosition(px + 20, by2 + 10);
+		saveTxt.setPosition(px + 20, by2 + 13);
 		resetBg.setPosition(px + 122, by2);
-		resetTxt.setPosition(px + 122, by2 + 10);
+		resetTxt.setPosition(px + 122, by2 + 13);
 		backBg.setPosition(px + 224, by2);
-		backText.setPosition(px + 224, by2 + 10);
+		backText.setPosition(px + 224, by2 + 13);
 	}
 
 	// ================================================================
@@ -588,7 +598,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	function buildLegacyUI():Void
 	{
 		itemText = new FlxText(0, 60, FlxG.width, '');
-		itemText.setFormat(Paths.font('vcr.ttf'), 32, FlxColor.WHITE, FlxTextAlign.LEFT);
+		itemText.setFormat(Paths.font('uniform-ultra.ttf'), 32, FlxColor.WHITE, FlxTextAlign.LEFT);
 		itemText.cameras = [ui];
 		add(itemText);
 
@@ -610,7 +620,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		add(rightArrow);
 
 		positionText = new FlxText(0, FlxG.height, FlxG.width / 4, '');
-		positionText.setFormat(Paths.font("vcr.ttf"), 18, FlxColor.WHITE, FlxTextAlign.LEFT);
+		positionText.setFormat(Paths.font("uniform-ultra.ttf"), 18, FlxColor.WHITE, FlxTextAlign.LEFT);
 		positionText.visible = false;
 
 		positionTextBg = FlxGradient.createGradientFlxSprite(250, 150, [FlxColor.BLACK, FlxColor.BLACK, FlxColor.BLACK, FlxColor.TRANSPARENT], 1, 360);
@@ -626,7 +636,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		exit.setGraphicSize(Std.int(exit.width) * 3);
 		exit.updateHitbox();
 		exit.x = FlxG.width - exit.width - 70;
-		exit.label.setFormat(Paths.font('vcr.ttf'), 28, FlxColor.WHITE, FlxTextAlign.CENTER);
+		exit.label.setFormat(Paths.font('uniform-ultra.ttf'), 28, FlxColor.WHITE, FlxTextAlign.CENTER);
 		exit.label.fieldWidth = exit.width;
 		exit.label.x = ((exit.width - exit.label.width) / 2) + exit.x;
 		exit.label.offset.y = -10;
@@ -641,7 +651,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		reset.color = FlxColor.RED;
 		reset.setGraphicSize(Std.int(reset.width) * 3);
 		reset.updateHitbox();
-		reset.label.setFormat(Paths.font('vcr.ttf'), 28, FlxColor.WHITE, FlxTextAlign.CENTER);
+		reset.label.setFormat(Paths.font('uniform-ultra.ttf'), 28, FlxColor.WHITE, FlxTextAlign.CENTER);
 		reset.label.fieldWidth = reset.width;
 		reset.label.x = ((reset.width - reset.label.width) / 2) + reset.x;
 		reset.label.offset.y = -10;
