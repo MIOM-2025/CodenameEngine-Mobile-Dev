@@ -70,7 +70,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var panelGrabX:Float = 0;
 	var panelGrabY:Float = 0;
 	var foldBtn:FlxSprite;
-	var foldTxt:FlxText;
+	var foldTxt:FlxSprite;
 	var posHead:FlxSprite;
 	var posHeadTxt:FlxText;
 	var styleBg:FlxSprite;
@@ -106,16 +106,16 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var saveTxt:FlxSprite;
 	var arrowL:FlxSprite;
 	var arrowR:FlxSprite;
-	var arrowLTxt:FlxText;
-	var arrowRTxt:FlxText;
+	var arrowLTxt:FlxSprite;
+	var arrowRTxt:FlxSprite;
 	var dots:Array<FlxSprite> = [];
 	var selHalo:FlxSprite;
 	var sizeBg:FlxSprite;
 	var sizeLabel:FlxText;
 	var minusBg:FlxSprite;
 	var plusBg:FlxSprite;
-	var minusTxt:FlxText;
-	var plusTxt:FlxText;
+	var minusTxt:FlxSprite;
+	var plusTxt:FlxSprite;
 	var screenBg:FlxSprite;
 	var screenLabel:FlxText;
 	var screenValue:FlxText;
@@ -234,9 +234,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// 选项行
 		arrowL = uiSprite('small', 30, 30);
 		arrowL.cameras = [ui]; add(arrowL);
-		arrowLTxt = new FlxText(0, 0, 30, "\u2039", 20);
-		arrowLTxt.setFormat(font, 18, C_MUTED, FlxTextAlign.CENTER);
-		arrowLTxt.cameras = [ui]; add(arrowLTxt);
+		arrowLTxt = uiSprite('ic_left', 22, 22);
+
+		add(arrowLTxt);
 
 		itemText = new FlxText(0, 0, PW - 100, "", 22);
 		itemText.setFormat(font, 22, C_TEXT, FlxTextAlign.CENTER);
@@ -244,9 +244,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		arrowR = uiSprite('small', 30, 30);
 		arrowR.cameras = [ui]; add(arrowR);
-		arrowRTxt = new FlxText(0, 0, 30, "\u203A", 20);
-		arrowRTxt.setFormat(font, 18, C_MUTED, FlxTextAlign.CENTER);
-		arrowRTxt.cameras = [ui]; add(arrowRTxt);
+		arrowRTxt = uiSprite('ic_right', 22, 22);
+
+		add(arrowRTxt);
 
 		// 位置微调行
 		nudgeL = makeBtn("\u2190"); nudgeU = makeBtn("\u2191");
@@ -255,9 +255,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// SIZE 行
 		minusBg = uiSprite('small', 34, 34);
 		minusBg.cameras = [ui]; add(minusBg);
-		minusTxt = new FlxText(0, 0, 34, "\u2212", 20);
-		minusTxt.setFormat(font, 20, C_TEXT, FlxTextAlign.CENTER);
-		minusTxt.cameras = [ui]; add(minusTxt);
+		minusTxt = uiSprite('ic_minus', 24, 24);
+
+		add(minusTxt);
 
 		sizeLabel = new FlxText(0, 0, 100, "100%", 18);
 		sizeLabel.setFormat(font, 18, C_TEXT, FlxTextAlign.CENTER);
@@ -265,9 +265,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		plusBg = uiSprite('small', 34, 34);
 		plusBg.cameras = [ui]; add(plusBg);
-		plusTxt = new FlxText(0, 0, 34, "+", 20);
-		plusTxt.setFormat(font, 20, C_TEXT, FlxTextAlign.CENTER);
-		plusTxt.cameras = [ui]; add(plusTxt);
+		plusTxt = uiSprite('ic_plus', 24, 24);
+
+		add(plusTxt);
 
 		// SCREEN 行
 		screenBg = MobileUIStyle.roundRectSprite(PW - 40, 40, 10, C_BTN);
@@ -328,9 +328,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// 折叠按钮（标题右侧）
 		foldBtn = uiSprite('small', 24, 24);
 		foldBtn.cameras = [ui]; add(foldBtn);
-		foldTxt = new FlxText(0, 0, 24, "\u25BE", 14);
-		foldTxt.setFormat(font, 14, C_MUTED, FlxTextAlign.CENTER);
-		foldTxt.cameras = [ui]; add(foldTxt);
+		foldTxt = uiSprite('ic_fold', 18, 18);
+
+		add(foldTxt);
 
 		// POSITION 折叠条
 		posHead = MobileUIStyle.roundRectSprite(PW - 40, 28, 8, C_BTN);
@@ -468,8 +468,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		panelTitle.setPosition(px + 16, py + 12);
 		foldBtn.setPosition(px + PW - 40, py + 10);
-		foldTxt.setPosition(px + PW - 40, py + 12);
-		foldTxt.text = panelCollapsed ? "\u25B8" : "\u25BE";
+		foldTxt.setPosition(px + PW - 40 + 3, py + 12 + 3);
+		foldTxt.loadGraphic(Paths.getPath('images/mobile/ui/' + (panelCollapsed ? 'ic_foldc' : 'ic_fold') + '.png'));
+		foldTxt.scale.set(18 / foldTxt.frameWidth, 18 / foldTxt.frameHeight);
 
 		var showBody:Bool = !panelCollapsed;
 		var isHitbox:Bool = (options[curOption] == 'Hitbox');
@@ -488,10 +489,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 			arrowL.setPosition(px + 14, py + 50);
 			arrowL.setGraphicSize(26, 26); arrowL.updateHitbox();
-			arrowLTxt.setPosition(px + 14, py + 52);
+			arrowLTxt.setPosition(px + 14 + 4, py + 50 + 4);
 			itemText.setPosition(px + 48, py + 52);
 			arrowR.setPosition(px + PW - 40, py + 50);
-			arrowRTxt.setPosition(px + PW - 40, py + 52);
+			arrowRTxt.setPosition(px + PW - 40 + 4, py + 50 + 4);
 
 			saveBg.setPosition(px + 14, py + 88);
 			saveTxt.setPosition(px + 14, py + 98);
@@ -520,10 +521,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		// 选项行
 		arrowL.setPosition(px + 16, py + 52);
-		arrowLTxt.setPosition(arrowL.x, arrowL.y + 4);
+		arrowLTxt.setPosition(arrowL.x + 4, arrowL.y + 4);
 		itemText.setPosition(px + 52, py + 54);
 		arrowR.setPosition(px + PW - 46, py + 52);
-		arrowRTxt.setPosition(arrowR.x, arrowR.y + 4);
+		arrowRTxt.setPosition(arrowR.x + 4, arrowR.y + 4);
 
 		// POSITION 折叠条
 		posHead.setPosition(px + 20, py + 94);
@@ -549,10 +550,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// SIZE
 		var sy0:Float = posExpanded ? py + 176 : py + 130;
 		minusBg.setPosition(px + 20, sy0);
-		minusTxt.setPosition(minusBg.x, minusBg.y + 6);
+		minusTxt.setPosition(minusBg.x + 5, minusBg.y + 5);
 		sizeLabel.setPosition(px + 60, sy0 + 4);
 		plusBg.setPosition(px + 168, sy0);
-		plusTxt.setPosition(plusBg.x, plusBg.y + 6);
+		plusTxt.setPosition(plusBg.x + 5, plusBg.y + 5);
 
 		// IDLE / PRESSED
 		var oy:Float = sy0 + 46;
