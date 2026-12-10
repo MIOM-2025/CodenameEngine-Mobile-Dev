@@ -370,6 +370,18 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			if (o != null) Reflect.setProperty(o, "antialiasing", true);
 	}
 
+	/** 把文字垂直居中到某个容器里（用实际 height 算，换字体也不会偏） */
+	function centerTextIn(t:FlxText, container:FlxSprite, ?alignLeft:Bool = false):Void
+	{
+		if (t == null || container == null) return;
+		t.y = container.y + (container.height - t.height) * 0.5;
+		if (!alignLeft)
+		{
+			t.x = container.x;
+			t.fieldWidth = container.width;
+		}
+	}
+
 	/** 按目标高度和位置调整九宫格（FlxTypedGroup 没有 x/y，必须逐个设）
 	 */
 	function layoutNine(height:Float, ox:Float = 0, oy:Float = 0):Void
@@ -470,7 +482,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		localPanelH = panelCollapsed ? 138 : PH;
 		layoutNine(localPanelH, px, py);
 
-		panelTitle.setPosition(px + 16, py + 12);
+		panelTitle.x = px + 16;
+		panelTitle.y = py + (44 - panelTitle.height) * 0.5;
 		foldBtn.setPosition(px + PW - 40, py + 10);
 		foldTxt.setPosition(px + PW - 40 + 3, py + 12 + 3);
 		foldTxt.loadGraphic(Paths.getPath('images/mobile/ui/' + (panelCollapsed ? 'ic_foldc' : 'ic_fold') + '.png'));
@@ -501,11 +514,11 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			arrowRTxt.setPosition(px + PW - 40 + 4, py + 50 + 4);
 
 			saveBg.setPosition(px + 14, py + 88);
-			saveTxt.setPosition(px + 14, py + 100);
+			centerTextIn(saveTxt, saveBg);
 			resetBg.setPosition(px + 120, py + 88);
-			resetTxt.setPosition(px + 120, py + 100);
+			centerTextIn(resetTxt, resetBg);
 			backBg.setPosition(px + 226, py + 88);
-			backText.setPosition(px + 226, py + 100);
+			centerTextIn(backText, backBg);
 			return;
 		}
 
@@ -514,7 +527,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (isHitbox)
 		{
 			styleBg.setPosition(px + 20, py + 130);
-			styleTxt.setPosition(px + 20, py + 141);
+			styleTxt.x = styleBg.x;
+		styleTxt.fieldWidth = styleBg.width;
+		styleTxt.y = styleBg.y + (styleBg.height - styleTxt.height) * 0.5;
 			styleTxt.text = "STYLE: " + Std.string(Options.hitboxType).toUpperCase();
 		}
 
@@ -528,17 +543,20 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// 选项行
 		arrowL.setPosition(px + 16, py + 52);
 		arrowLTxt.setPosition(arrowL.x + 4, arrowL.y + 4);
-		itemText.setPosition(px + 52, py + 54);
+		itemText.x = px + 56;
+		itemText.fieldWidth = PW - 112;
+		itemText.y = arrowL.y + (arrowL.height - itemText.height) * 0.5;
 		arrowR.setPosition(px + PW - 46, py + 52);
 		arrowRTxt.setPosition(arrowR.x + 4, arrowR.y + 4);
 
 		// POSITION 折叠条
 		posHead.setPosition(px + 20, py + 94);
-		posHeadTxt.setPosition(px + 30, py + 103);
+		posHeadTxt.x = px + 30;
+		posHeadTxt.y = posHead.y + (posHead.height - posHeadTxt.height) * 0.5;
 		posTri.loadGraphic(Paths.getPath('images/mobile/ui/' + (posExpanded ? 'ic_fold' : 'ic_foldc') + '.png'));
 		posTri.origin.set(0, 0);
 		posTri.scale.set(12 / posTri.frameWidth, 12 / posTri.frameHeight);
-		posTri.setPosition(px + 96, py + 103);
+		posTri.setPosition(px + 96, posHead.y + (posHead.height - 12) * 0.5);
 
 
 		// 方向键横排：左 ↓ ↑ →
@@ -561,35 +579,43 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var sy0:Float = posExpanded ? py + 176 : py + 130;
 		minusBg.setPosition(px + 20, sy0);
 		minusTxt.setPosition(minusBg.x + 5, minusBg.y + 5);
-		sizeLabel.setPosition(px + 58, sy0 + 8);
+		sizeLabel.x = px + 56;
+		sizeLabel.fieldWidth = 112;
+		sizeLabel.y = minusBg.y + (minusBg.height - sizeLabel.height) * 0.5;
 		plusBg.setPosition(px + 168, sy0);
 		plusTxt.setPosition(plusBg.x + 5, plusBg.y + 5);
 
 		// IDLE / PRESSED
 		var oy:Float = sy0 + 46;
-		idleLabel.setPosition(px + 20, oy + 7);
-		pressLabel.setPosition(px + 20, oy + 37);
+		idleLabel.x = px + 20;
+		idleLabel.y = idleTrack.y + (idleTrack.height - idleLabel.height) * 0.5;
+		pressLabel.x = px + 20;
+		pressLabel.y = pressTrack.y + (pressTrack.height - pressLabel.height) * 0.5;
 		idleTrack.setPosition(px + 130, oy + 6);
 		idleFill.setPosition(px + 130, oy + 6);
-		idleVal.setPosition(px + 258, oy + 2);
+		idleVal.y = idleTrack.y + (idleTrack.height - idleVal.height) * 0.5;
+		idleVal.x = px + 258;
 		pressTrack.setPosition(px + 130, oy + 36);
 		pressFill.setPosition(px + 130, oy + 36);
-		pressVal.setPosition(px + 258, oy + 32);
+		pressVal.y = pressTrack.y + (pressTrack.height - pressVal.height) * 0.5;
+		pressVal.x = px + 258;
 		refreshSliders();
 
 		// SCREEN
 		var cy:Float = oy + 62;
 		screenBg.setPosition(px + 20, cy);
-		screenValue.setPosition(px + 20, cy + 11);
+		screenValue.x = screenBg.x;
+		screenValue.fieldWidth = screenBg.width;
+		screenValue.y = screenBg.y + (screenBg.height - screenValue.height) * 0.5;
 
 		// 底部三键
 		var by2:Float = cy + 48;
 		saveBg.setPosition(px + 20, by2);
-		saveTxt.setPosition(px + 20, by2 + 13);
+		centerTextIn(saveTxt, saveBg);
 		resetBg.setPosition(px + 122, by2);
-		resetTxt.setPosition(px + 122, by2 + 13);
+		centerTextIn(resetTxt, resetBg);
 		backBg.setPosition(px + 224, by2);
-		backText.setPosition(px + 224, by2 + 13);
+		centerTextIn(backText, backBg);
 	}
 
 	// ================================================================
@@ -853,8 +879,11 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (idleFill == null || pressFill == null) return;
 		var iw:Float = 120 * FlxMath.bound(Options.hitboxAlphaIdle / 100, 0, 1);
 		var pw:Float = 120 * FlxMath.bound(Options.hitboxAlphaPressed / 100, 0, 1);
-		idleFill.scale.set(Math.max(iw, 2) / idleFill.frameWidth, 1);
-		pressFill.scale.set(Math.max(pw, 2) / pressFill.frameWidth, 1);
+		// 高度必须和轨道一致（8px），否则填充条会比轨道粗
+		var sy:Float = 8 / idleFill.frameHeight;
+		var sy2:Float = 8 / pressFill.frameHeight;
+		idleFill.scale.set(Math.max(iw, 2) / idleFill.frameWidth, sy);
+		pressFill.scale.set(Math.max(pw, 2) / pressFill.frameWidth, sy2);
 		if (idleVal != null) idleVal.text = Std.string(Options.hitboxAlphaIdle);
 		if (pressVal != null) pressVal.text = Std.string(Options.hitboxAlphaPressed);
 	}
