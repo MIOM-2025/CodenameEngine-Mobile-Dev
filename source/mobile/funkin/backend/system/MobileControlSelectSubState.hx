@@ -79,8 +79,12 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var selBorder:FlxSprite;
 	var idleTrack:FlxSprite;
 	var idleFill:FlxSprite;
+	var idleFillL:FlxSprite;
+	var idleFillR:FlxSprite;
 	var pressTrack:FlxSprite;
 	var pressFill:FlxSprite;
+	var pressFillL:FlxSprite;
+	var pressFillR:FlxSprite;
 	var idleLabel:FlxText;
 	var pressLabel:FlxText;
 	var idleMinus:FlxSprite;
@@ -233,9 +237,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		add(panelTitle);
 
 		// 选项行
-		arrowL = uiSprite('small', 30, 30);
+		arrowL = uiSprite('small_left', 30, 30);
 		arrowL.cameras = [ui]; add(arrowL);
-		arrowLTxt = uiSprite('ic_left', 22, 22);
+		arrowLTxt = new FlxSprite();
 
 		add(arrowLTxt);
 
@@ -243,9 +247,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		itemText.setFormat(font, 17, C_TEXT, FlxTextAlign.CENTER);
 		itemText.cameras = [ui]; add(itemText);
 
-		arrowR = uiSprite('small', 30, 30);
+		arrowR = uiSprite('small_right', 30, 30);
 		arrowR.cameras = [ui]; add(arrowR);
-		arrowRTxt = uiSprite('ic_right', 22, 22);
+		arrowRTxt = new FlxSprite();
 
 		add(arrowRTxt);
 
@@ -254,9 +258,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		nudgeD = makeBtn("\u2193"); nudgeR = makeBtn("\u2192");
 
 		// SIZE 行
-		minusBg = uiSprite('small', 34, 34);
+		minusBg = uiSprite('small_minus', 34, 34);
 		minusBg.cameras = [ui]; add(minusBg);
-		minusTxt = uiSprite('ic_minus', 24, 24);
+		minusTxt = new FlxSprite();
 
 		add(minusTxt);
 
@@ -264,9 +268,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		sizeLabel.setFormat(font, 14, C_TEXT, FlxTextAlign.CENTER);
 		sizeLabel.cameras = [ui]; add(sizeLabel);
 
-		plusBg = uiSprite('small', 34, 34);
+		plusBg = uiSprite('small_plus', 34, 34);
 		plusBg.cameras = [ui]; add(plusBg);
-		plusTxt = uiSprite('ic_plus', 24, 24);
+		plusTxt = new FlxSprite();
 
 		add(plusTxt);
 
@@ -317,17 +321,19 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// IDLE / PRESSED 滑条
 		idleTrack = uiSprite('track', 120, 8);
 		idleTrack.cameras = [ui]; add(idleTrack);
-		idleFill = uiSprite('fill', 120, 8);
-		idleFill.origin.set(0, 4);
+		idleFillL = uiSprite('fill_l', 4, 8);
+		idleFill = uiSprite('fill_m', 112, 8);
+		idleFillR = uiSprite('fill_r', 4, 8);
 		idleFill.cameras = [ui]; add(idleFill);
 		pressTrack = uiSprite('track', 120, 8);
 		pressTrack.cameras = [ui]; add(pressTrack);
-		pressFill = uiSprite('fillp', 120, 8);
-		pressFill.origin.set(0, 4);
+		pressFillL = uiSprite('fillp_l', 4, 8);
+		pressFill = uiSprite('fillp_m', 112, 8);
+		pressFillR = uiSprite('fillp_r', 4, 8);
 		pressFill.cameras = [ui]; add(pressFill);
 
 		// 折叠按钮（标题右侧）
-		foldBtn = uiSprite('small', 24, 24);
+		foldBtn = uiSprite('small_plain', 28, 28);
 		foldBtn.cameras = [ui]; add(foldBtn);
 		foldTxt = uiSprite('ic_fold', 18, 18);
 
@@ -465,6 +471,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		panelItems = [panelTitle, foldBtn, foldTxt, styleBg, styleTxt, arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
 			posHead, posHeadTxt, posTri, nudgeL, nudgeU, nudgeD, nudgeR,
 			minusBg, minusTxt, sizeLabel, plusBg, plusTxt,
+			idleTrack, idleFillL, idleFill, idleFillR, pressTrack, pressFillL, pressFill, pressFillR,
+			idleTrack, idleFillL, idleFill, idleFillR, pressTrack, pressFillL, pressFill, pressFillR,
 			idleLabel, pressLabel, idleMinus, idlePlus, idleVal, pressMinus, pressPlus, pressVal,
 			screenBg, screenValue, saveBg, saveTxt, resetBg, resetTxt, backBg, backText];
 	}
@@ -486,10 +494,11 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		panelTitle.y = py + (44 - panelTitle.height) * 0.5;
 		foldBtn.setPosition(px + PW - 40, py + 10);
 		foldTxt.setPosition(px + PW - 40 + 3, py + 12 + 3);
-		foldTxt.loadGraphic(Paths.getPath('images/mobile/ui/' + (panelCollapsed ? 'ic_foldc' : 'ic_fold') + '.png'));
-		foldTxt.origin.set(0, 0);
-		foldTxt.scale.set(18 / foldTxt.frameWidth, 18 / foldTxt.frameHeight);
-		foldTxt.setPosition(px + PW - 40 + 3, py + 12 + 3);
+		foldBtn.loadGraphic(Paths.getPath('images/mobile/ui/' + (panelCollapsed ? 'small_fold_up' : 'small_fold_down') + '.png'));
+		foldBtn.origin.set(0, 0);
+		foldBtn.scale.set(28 / foldBtn.frameWidth, 28 / foldBtn.frameHeight);
+		foldBtn.updateHitbox();
+		foldBtn.setPosition(px + PW - 40, py + 8);
 
 		var showBody:Bool = !panelCollapsed;
 		var isHitbox:Bool = (options[curOption] == 'Hitbox');
@@ -592,11 +601,11 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		pressLabel.x = px + 20;
 		pressLabel.y = pressTrack.y + (pressTrack.height - pressLabel.height) * 0.5;
 		idleTrack.setPosition(px + 130, oy + 6);
-		idleFill.setPosition(px + 130, oy + 6);
+		idleFillL.setPosition(px + 130, oy + 6);
 		idleVal.y = idleTrack.y + (idleTrack.height - idleVal.height) * 0.5;
 		idleVal.x = px + 258;
 		pressTrack.setPosition(px + 130, oy + 36);
-		pressFill.setPosition(px + 130, oy + 36);
+		pressFillL.setPosition(px + 130, oy + 36);
 		pressVal.y = pressTrack.y + (pressTrack.height - pressVal.height) * 0.5;
 		pressVal.x = px + 258;
 		refreshSliders();
@@ -877,13 +886,17 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	function refreshSliders():Void
 	{
 		if (idleFill == null || pressFill == null) return;
-		var iw:Float = 120 * FlxMath.bound(Options.hitboxAlphaIdle / 100, 0, 1);
-		var pw:Float = 120 * FlxMath.bound(Options.hitboxAlphaPressed / 100, 0, 1);
-		// 高度必须和轨道一致（8px），否则填充条会比轨道粗
-		var sy:Float = 8 / idleFill.frameHeight;
-		var sy2:Float = 8 / pressFill.frameHeight;
-		idleFill.scale.set(Math.max(iw, 2) / idleFill.frameWidth, sy);
-		pressFill.scale.set(Math.max(pw, 2) / pressFill.frameWidth, sy2);
+		var iw:Float = Math.max(8, 120 * FlxMath.bound(Options.hitboxAlphaIdle / 100, 0, 1));
+		var pw:Float = Math.max(8, 120 * FlxMath.bound(Options.hitboxAlphaPressed / 100, 0, 1));
+
+		// 左圆头 4px 固定、右圆头 4px 固定，中间拉伸 → 圆头永远不变形
+		idleFill.setPosition(idleFillL.x + 4, idleFillL.y);
+		idleFill.scale.set(Math.max(iw - 8, 1) / idleFill.frameWidth, 8 / idleFill.frameHeight);
+		idleFillR.setPosition(idleFillL.x + iw - 4, idleFillL.y);
+
+		pressFill.setPosition(pressFillL.x + 4, pressFillL.y);
+		pressFill.scale.set(Math.max(pw - 8, 1) / pressFill.frameWidth, 8 / pressFill.frameHeight);
+		pressFillR.setPosition(pressFillL.x + pw - 4, pressFillL.y);
 		if (idleVal != null) idleVal.text = Std.string(Options.hitboxAlphaIdle);
 		if (pressVal != null) pressVal.text = Std.string(Options.hitboxAlphaPressed);
 	}
