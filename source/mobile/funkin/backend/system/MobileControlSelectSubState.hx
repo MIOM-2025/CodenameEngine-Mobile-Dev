@@ -102,9 +102,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var backBg:FlxSprite;
 	var backText:FlxText;
 	var resetBg:FlxSprite;
-	var resetTxt:FlxSprite;
+	var resetTxt:FlxText;
 	var saveBg:FlxSprite;
-	var saveTxt:FlxSprite;
+	var saveTxt:FlxText;
 	var arrowL:FlxSprite;
 	var arrowR:FlxSprite;
 	var arrowLTxt:FlxSprite;
