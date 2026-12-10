@@ -182,6 +182,7 @@ class MobileUIStyle
 			var sp = new FlxSprite();
 			sp.loadGraphic(funkin.backend.assets.Paths.getPath("images/mobile/ui/" + name + ".png"));
 			sp.antialiasing = true;
+			sp.origin.set(0, 0);   // 关键：以左上为基准缩放，否则会整体偏移
 			if (sp.width > 0) sp.scale.set(sw / sp.width, sh / sp.height);
 			sp.setPosition(x, y);
 			g.add(sp);

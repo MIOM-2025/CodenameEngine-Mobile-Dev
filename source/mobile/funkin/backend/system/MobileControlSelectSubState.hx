@@ -210,7 +210,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	// ================================================================
 	function buildModernUI():Void
 	{
-		var font:String = Paths.font("NotoSansSC.ttf");
+		var font:String = Paths.font("vcr.ttf");
 		var PW:Int = 340;
 		var PH:Int = 300;
 		panelX = 24;
@@ -358,18 +358,6 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (idleVal != null) idleVal.text = Std.string(Options.hitboxAlphaIdle);
 		if (pressVal != null) pressVal.text = Std.string(Options.hitboxAlphaPressed);
 
-		// 字体：白色描边模拟粗体（CNE 的描边字体系统）
-		for (o in panelItems)
-			if (Std.isOfType(o, FlxText))
-			{
-				var ft:FlxText = cast o;
-				ft.borderStyle = FlxTextBorderStyle.OUTLINE;
-				ft.borderColor = 0xFFFFFFFF;
-				ft.borderSize = 1.6;
-				ft.borderQuality = 1;
-				ft.antialiasing = true;
-			}
-
 		// 文字加粗 + 抗锯齿
 		for (o in panelItems)
 			if (Std.isOfType(o, FlxText)) Reflect.setProperty(o, "bold", true);
@@ -394,6 +382,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var et = panelNine.members[4], eb = panelNine.members[5];
 		var el = panelNine.members[6], er = panelNine.members[7];
 		var ec = panelNine.members[8];
+
+		for (i in 0...9) { var sp = panelNine.members[i]; if (sp != null) sp.origin.set(0, 0); }
 
 		tl.setPosition(ox, oy);
 		tr.setPosition(ox + PW - c, oy);
@@ -422,6 +412,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var sp = new FlxSprite();
 		sp.loadGraphic(Paths.getPath('images/mobile/ui/' + name + '.png'));
 		sp.antialiasing = true;
+		sp.origin.set(0, 0);
 		if (sp.width > 0 && w > 0) sp.scale.set(w / sp.width, (h > 0 ? h / sp.height : w / sp.width));
 		sp.updateHitbox();
 		sp.cameras = [ui];
@@ -439,7 +430,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	function makeMiniVal(txt:String):FlxText
 	{
 		var t = new FlxText(0, 0, 34, txt, 12);
-		t.setFormat(Paths.font("NotoSansSC.ttf"), 12, C_TEXT, FlxTextAlign.CENTER);
+		t.setFormat(Paths.font("vcr.ttf"), 12, C_TEXT, FlxTextAlign.CENTER);
 		t.cameras = [ui];
 		add(t);
 		return t;
