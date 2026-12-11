@@ -1,6 +1,7 @@
 package funkin.options;
 
 import haxe.xml.Access;
+import flixel.util.FlxTimer;
 import flixel.util.typeLimit.OneOfThree;
 import funkin.editors.ui.UIState;
 import funkin.options.categories.*;
