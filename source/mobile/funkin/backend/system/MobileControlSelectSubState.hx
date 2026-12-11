@@ -514,13 +514,15 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	/** 按 panelX/panelY 摆放所有元素 */
 	function layoutPanel():Void
 	{
-		var PW:Int = 340;
-		var px:Float = panelX;
-		var py:Float = panelY;
+		// ===== 坐标系 =====
+		// 素材 2x，scale 0.5 → 460x460（展开）/ 460x266（折叠）
+		// 阴影边距 30 逻辑像素，内容区从 (30,30) 开始，宽 340
+		var PX:Float = panelX;
+		var PY:Float = panelY;
+		var OX:Float = PX + 30;   // 内容区左上
+		var OY:Float = PY + 30;
+		var PW:Float = 340;
 
-		// 高度按内容实时计算
-		var isHb:Bool = (options[curOption] == 'Hitbox');
-		var PH:Int = panelCollapsed ? 138 : (isHb ? 300 : 396);
 		var texName:String = panelCollapsed ? 'panel_fold' : 'panel_open';
 		if (panelTexName != texName)
 		{
@@ -531,156 +533,113 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			panelImg.scale.set(0.5, 0.5);
 			panelImg.updateHitbox();
 		}
-		panelImg.setPosition(px, py);
+		panelImg.setPosition(PX, PY);
 
-		panelTitle.x = px + 16;
-		panelTitle.y = py + (44 - panelTitle.height) * 0.5;
-		foldBtn.setPosition(px + PW - 40, py + 10);
-		foldTxt.setPosition(px + PW - 40 + 3, py + 12 + 3);
+		// 标题栏
+		panelTitle.x = OX + 16;
+		panelTitle.y = OY + (44 - panelTitle.height) * 0.5;
 		foldBtn.animation.frameIndex = panelCollapsed ? FR_FOLD_UP : FR_FOLD_DOWN;
-		foldBtn.scale.set(24 / 34 * 0.5, 24 / 34 * 0.5);
+		foldBtn.scale.set((24 / 34) * 0.5, (24 / 34) * 0.5);
 		foldBtn.updateHitbox();
-		foldBtn.setPosition(px + PW - 44, py + 10);
+		foldBtn.setPosition(OX + 296, OY + 10);
 
 		var showBody:Bool = !panelCollapsed;
-		var isHitbox:Bool = (options[curOption] == 'Hitbox');
-		var body:Array<Dynamic> = [arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
-			posHead, posHeadTxt, nudgeL, nudgeU, nudgeD, nudgeR,
-			minusBg, minusTxt, sizeLabel, plusBg, plusTxt,
-			idleLabel, pressLabel, idleMinus, idlePlus, idleVal, pressMinus, pressPlus, pressVal,
-			screenBg, screenValue, saveBg, saveTxt, resetBg, resetTxt, backBg, backText];
-		for (o in body) if (o != null) o.visible = showBody;
 
-		// 折叠态：只留「类型切换」+ SAVE/RESET/EXIT，其余全部隐藏
+		// 需要在折叠时隐藏的元素全集（展开时全部可见）
+		var body:Array<Dynamic> = [
+			nudgeL, nudgeU, nudgeD, nudgeR, minusBg, sizeLabel, plusBg,
+			idleTrack, idleFillL, idleFill, idleFillR, idleLabel, idleVal,
+			pressTrack, pressFillL, pressFill, pressFillR, pressLabel, pressVal,
+			screenBg, screenValue, styleBg, styleTxt, posHead, posHeadTxt, posTri
+		];
+
+		// 类型行 y=52
+		arrowL.setPosition(OX + 14, OY + 52);
+		itemText.x = OX + 56;
+		itemText.fieldWidth = 200;
+		itemText.y = arrowL.y + (34 - itemText.height) * 0.5;
+		arrowR.setPosition(OX + 292, OY + 52);
+
 		if (!showBody)
 		{
-			// 先全部关掉
 			for (o in body) if (o != null) o.visible = false;
-			// 再开需要的
 			for (o in [arrowL, itemText, arrowR, saveBg, saveTxt, resetBg, resetTxt, backBg, backText])
 				if (o != null) o.visible = true;
 
-			arrowL.setPosition(px + 14, py + 50);
-			arrowL.setGraphicSize(26, 26); arrowL.updateHitbox();
-			arrowLTxt.setPosition(px + 14 + 4, py + 50 + 4);
-			itemText.setPosition(px + 48, py + 52);
-			arrowR.setPosition(px + PW - 40, py + 50);
-			arrowRTxt.setPosition(px + PW - 40 + 4, py + 50 + 4);
-
-			saveBg.setPosition(px + 14, py + 88);
+			// 折叠态三按钮 y=94
+			saveBg.setPosition(OX + 18, OY + 94);
 			centerTextIn(saveTxt, saveBg);
-			resetBg.setPosition(px + 120, py + 88);
+			resetBg.setPosition(OX + 122, OY + 94);
 			centerTextIn(resetTxt, resetBg);
-			backBg.setPosition(px + 226, py + 88);
+			backBg.setPosition(OX + 226, OY + 94);
 			centerTextIn(backText, backBg);
 			return;
 		}
 
-		// 样式条只在 Hitbox 模式出现，放在 SIZE 同一行位置
-		styleBg.visible = styleTxt.visible = isHitbox;
-		if (isHitbox)
-		{
-			styleBg.setPosition(px + 20, py + 130);
-			styleTxt.x = styleBg.x;
-		styleTxt.fieldWidth = styleBg.width;
-		styleTxt.y = styleBg.y + (styleBg.height - styleTxt.height) * 0.5;
-			styleTxt.text = "STYLE: " + Std.string(Options.hitboxType).toUpperCase();
-		}
+		for (o in body) if (o != null) o.visible = true;
 
-		if (isHitbox)
-		{
-			posHead.visible = posHeadTxt.visible = false;
-			nudgeL.visible = nudgeU.visible = nudgeD.visible = nudgeR.visible = false;
-			minusBg.visible = minusTxt.visible = sizeLabel.visible = plusBg.visible = plusTxt.visible = false;
-		}
+		// 方向键 y=94，4x34 + 3x8 = 160，居中 x=90
+		var nudgeX:Float = OX + 90;
+		nudgeL.setPosition(nudgeX, OY + 94);
+		nudgeD.setPosition(nudgeX + 42, OY + 94);
+		nudgeU.setPosition(nudgeX + 84, OY + 94);
+		nudgeR.setPosition(nudgeX + 126, OY + 94);
 
-		// 选项行
-		arrowL.setPosition(px + 14, py + 52);
-		arrowLTxt.setPosition(arrowL.x + 4, arrowL.y + 4);
-		itemText.x = px + 56;
-		itemText.fieldWidth = PW - 112;
-		itemText.y = arrowL.y + (arrowL.height - itemText.height) * 0.5;
-		arrowR.setPosition(px + PW - 48, py + 52);
-		arrowRTxt.setPosition(arrowR.x + 4, arrowR.y + 4);
+		// SIZE y=136
+		minusBg.setPosition(OX + 14, OY + 136);
+		sizeLabel.x = OX + 56;
+		sizeLabel.fieldWidth = 200;
+		sizeLabel.y = minusBg.y + (34 - sizeLabel.height) * 0.5;
+		plusBg.setPosition(OX + 292, OY + 136);
 
-		// POSITION 折叠条
-		posHead.setPosition(px + 20, py + 94);
-		posHeadTxt.x = px + 30;
-		posHeadTxt.y = posHead.y + (posHead.height - posHeadTxt.height) * 0.5;
-		posTri.loadGraphic(Paths.getPath('images/mobile/ui/' + (posExpanded ? 'ic_fold' : 'ic_foldc') + '.png'));
-		posTri.origin.set(0, 0);
-		posTri.scale.set(12 / posTri.frameWidth, 12 / posTri.frameHeight);
-		posTri.setPosition(px + 96, posHead.y + (posHead.height - 12) * 0.5);
+		// 滑条 IDLE y=178 / PRESSED y=206
+		var slX:Float = OX + 130;
+		var slY1:Float = OY + 178;
+		var slY2:Float = OY + 206;
+		idleTrack.setPosition(slX, slY1);
+		idleFillL.setPosition(slX, slY1);
+		idleFillR.setPosition(slX + 116, slY1);
+		idleLabel.x = OX + 14;
+		idleLabel.y = slY1 + (8 - idleLabel.height) * 0.5;
+		idleVal.x = OX + 256;
+		idleVal.y = slY1 + (8 - idleVal.height) * 0.5;
 
-
-		// 方向键横排：左 ↓ ↑ →（常显）
-		var showNudge:Bool = true;
-		nudgeL.visible = nudgeU.visible = nudgeD.visible = nudgeR.visible = showNudge;
-		if (showNudge)
-		{
-			var bw:Float = 34;
-			var gap:Float = 6;
-			var total:Float = bw * 4 + gap * 3;
-			var bx:Float = px + (PW - total) * 0.5;
-			var by:Float = py + 130;
-			nudgeL.setPosition(bx, by);
-			nudgeD.setPosition(bx + bw + gap, by);
-			nudgeU.setPosition(bx + (bw + gap) * 2, by);
-			nudgeR.setPosition(bx + (bw + gap) * 3, by);
-		}
-
-		// SIZE
-		var sy0:Float = posExpanded ? py + 176 : py + 130;
-		minusBg.setPosition(px + 20, sy0);
-		minusTxt.setPosition(minusBg.x + 5, minusBg.y + 5);
-		sizeLabel.x = px + 56;
-		sizeLabel.fieldWidth = 112;
-		sizeLabel.y = minusBg.y + (minusBg.height - sizeLabel.height) * 0.5;
-		plusBg.setPosition(px + 168, sy0);
-		plusTxt.setPosition(plusBg.x + 5, plusBg.y + 5);
-
-		// IDLE / PRESSED
-		var oy:Float = sy0 + 46;
-		idleLabel.x = px + 20;
-		idleLabel.y = idleTrack.y + (idleTrack.height - idleLabel.height) * 0.5;
-		pressLabel.x = px + 20;
-		pressLabel.y = pressTrack.y + (pressTrack.height - pressLabel.height) * 0.5;
-		// 轨道与三段填充共用同一个左端基准
-		var slX:Float = px + 130;
-		var slY:Float = oy + 6;
-		idleTrack.setPosition(slX, slY);
-		idleFillR.setPosition(slX + 116, slY);
-		idleFillL.setPosition(slX, slY);
-		idleVal.y = idleTrack.y + (idleTrack.height - idleVal.height) * 0.5;
-		idleVal.x = px + 258;
-		var slY2:Float = oy + 36;
 		pressTrack.setPosition(slX, slY2);
-		pressFillR.setPosition(slX + 116, slY2);
 		pressFillL.setPosition(slX, slY2);
-		pressVal.y = pressTrack.y + (pressTrack.height - pressVal.height) * 0.5;
-		pressVal.x = px + 258;
-		refreshSliders();
+		pressFillR.setPosition(slX + 116, slY2);
+		pressLabel.x = OX + 14;
+		pressLabel.y = slY2 + (8 - pressLabel.height) * 0.5;
+		pressVal.x = OX + 256;
+		pressVal.y = slY2 + (8 - pressVal.height) * 0.5;
 
-		// SCREEN
-		var cy:Float = oy + 62;
-		screenBg.setPosition(px + 20, cy);
+		// SCREEN y=240
+		screenBg.setPosition(OX + 14, OY + 240);
 		screenValue.x = screenBg.x;
 		screenValue.fieldWidth = screenBg.width;
 		screenValue.y = screenBg.y + (screenBg.height - screenValue.height) * 0.5;
 
-		// 底部三键
-		var by2:Float = cy + 48;
-		saveBg.setPosition(px + 20, by2);
+		// STYLE（Hitbox 模式）
+		var isHb:Bool = (options[curOption] == 'Hitbox');
+		styleBg.visible = styleTxt.visible = isHb;
+		if (isHb)
+		{
+			styleBg.setPosition(OX + 14, OY + 240);
+			styleTxt.x = styleBg.x;
+			styleTxt.fieldWidth = styleBg.width;
+			styleTxt.y = styleBg.y + (styleBg.height - styleTxt.height) * 0.5;
+		}
+
+		// 三按钮 y=288，x=18/122/226
+		saveBg.setPosition(OX + 18, OY + 288);
 		centerTextIn(saveTxt, saveBg);
-		resetBg.setPosition(px + 122, by2);
+		resetBg.setPosition(OX + 122, OY + 288);
 		centerTextIn(resetTxt, resetBg);
-		backBg.setPosition(px + 224, by2);
+		backBg.setPosition(OX + 226, OY + 288);
 		centerTextIn(backText, backBg);
+
+		refreshSliders();
 	}
 
-	// ================================================================
-	// 悬浮窗式 UI：整块面板可以拖走，不再有"UI 挡住按钮"的问题
-	// ================================================================
 	function buildLegacyUI():Void
 	{
 		itemText = new FlxText(0, 60, FlxG.width, '');
