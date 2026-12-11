@@ -61,6 +61,14 @@ class OptionsMenu extends TreeMenu {
 	var debugOption:TextOption;
 
 	override function create() {
+		#if android
+		try
+		{
+			if (sys.FileSystem.exists('/sdcard/codename_test_ui.flag'))
+				FlxTimer.wait(0.4, () -> openSubState(new mobile.funkin.backend.system.MobileControlSelectSubState()));
+		}
+		catch (e:Dynamic) {}
+		#end
 		super.create();
 
 		CoolUtil.playMenuSong();

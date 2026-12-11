@@ -26,6 +26,20 @@ class TitleState extends MusicBeatState
 
 	override public function create():Void
 	{
+		// 调试开关：/sdcard/codename_test_ui.flag 存在时，直接进入触控编辑器方便测试
+		#if android
+		try
+		{
+			if (sys.FileSystem.exists('/sdcard/codename_test_ui.flag'))
+			{
+				var st = new funkin.options.OptionsMenu();
+				FlxG.switchState(st);
+				return;
+			}
+		}
+		catch (e:Dynamic) {}
+		#end
+
 		curWacky = FlxG.random.getObject(getIntroTextShit());
 
 		MusicBeatState.skipTransIn = true;

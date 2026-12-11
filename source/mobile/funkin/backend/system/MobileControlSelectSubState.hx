@@ -551,10 +551,13 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			screenBg, screenValue, saveBg, saveTxt, resetBg, resetTxt, backBg, backText];
 		for (o in body) if (o != null) o.visible = showBody;
 
-		// 折叠态：只留「类型切换」+ SAVE/RESET/EXIT，紧凑排布
+		// 折叠态：只留「类型切换」+ SAVE/RESET/EXIT，其余全部隐藏
 		if (!showBody)
 		{
-			for (o in [arrowL, arrowLTxt, itemText, arrowR, arrowRTxt, saveBg, saveTxt, resetBg, resetTxt, backBg, backText])
+			// 先全部关掉
+			for (o in body) if (o != null) o.visible = false;
+			// 再开需要的
+			for (o in [arrowL, itemText, arrowR, saveBg, saveTxt, resetBg, resetTxt, backBg, backText])
 				if (o != null) o.visible = true;
 
 			arrowL.setPosition(px + 14, py + 50);
