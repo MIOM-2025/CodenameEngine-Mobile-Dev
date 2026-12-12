@@ -125,8 +125,6 @@ class OptionsMenu extends TreeMenu {
 		}
 		
 		#if TOUCH_CONTROLS
-		addTouchPad('UP_DOWN', 'A_B_C');
-		addTouchPadCamera();
 		#end
 	}
 
@@ -134,12 +132,12 @@ class OptionsMenu extends TreeMenu {
 		super.update(elapsed);
 		
 		#if TOUCH_CONTROLS
-		if (MusicBeatState.getState().touchPad.buttonC.justPressed || FlxG.keys.justPressed.CONTROL && controls.touchC)
+		if ((MusicBeatState.getState().touchPad != null && MusicBeatState.getState().touchPad.buttonC != null && MusicBeatState.getState().touchPad.buttonC.justPressed) || FlxG.keys.justPressed.CONTROL && controls.touchC)
 		{
 			openSubState(new MobileControlSelectSubState());
 			persistentUpdate = false;
 			persistentDraw = false;
-			touchPad.visible = false;
+			if (touchPad != null) touchPad.visible = false;
 		}
 		#end
 	}
@@ -147,7 +145,7 @@ class OptionsMenu extends TreeMenu {
 	public override function closeSubState() 
 	{
 		#if TOUCH_CONTROLS
-		touchPad.visible = true;
+		if (touchPad != null) touchPad.visible = true;
 		#end
 		super.closeSubState();
 	}

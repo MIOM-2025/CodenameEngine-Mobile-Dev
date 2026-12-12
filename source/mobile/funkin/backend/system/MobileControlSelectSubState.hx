@@ -519,8 +519,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// 阴影边距 30 逻辑像素，内容区从 (30,30) 开始，宽 340
 		var PX:Float = panelX;
 		var PY:Float = panelY;
-		var OX:Float = PX + 30;   // 内容区左上
-		var OY:Float = PY + 30;
+		var OX:Float = PX + 60;   // 内容区左上（素材里 panel 在 left:60, scale0.5 后仍是 60）
+		var OY:Float = PY + 60;
 		var PW:Float = 340;
 
 		var texName:String = panelCollapsed ? 'panel_fold' : 'panel_open';
@@ -550,8 +550,13 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			nudgeL, nudgeU, nudgeD, nudgeR, minusBg, sizeLabel, plusBg,
 			idleTrack, idleFillL, idleFill, idleFillR, idleLabel, idleVal,
 			pressTrack, pressFillL, pressFill, pressFillR, pressLabel, pressVal,
-			screenBg, screenValue, styleBg, styleTxt, posHead, posHeadTxt, posTri
+			screenBg, screenValue, styleBg, styleTxt
 		];
+
+		// 已废弃的 POSITION 折叠控件永久隐藏
+		posHead.visible = false;
+		posHeadTxt.visible = false;
+		if (posTri != null) posTri.visible = false;
 
 		// 类型行 y=52
 		arrowL.setPosition(OX + 14, OY + 52);
