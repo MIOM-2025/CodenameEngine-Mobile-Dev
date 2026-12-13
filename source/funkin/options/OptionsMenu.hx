@@ -266,8 +266,8 @@ class OptionsMenu extends TreeMenu {
 				case "touchPad":
 					#if TOUCH_CONTROLS
 					var arr = [
-						node.getAtt("dpadMode") == null ? MusicBeatState.getState().touchPad.curDPadMode : node.getAtt("dpadMode"), 
-						node.getAtt("actionMode") == null ? MusicBeatState.getState().touchPad.curActionMode : node.getAtt("actionMode")
+						node.getAtt("dpadMode") == null ? (MusicBeatState.getState().touchPad != null ? MusicBeatState.getState().touchPad.curDPadMode : null) : node.getAtt("dpadMode"),
+						node.getAtt("actionMode") == null ? (MusicBeatState.getState().touchPad != null ? MusicBeatState.getState().touchPad.curActionMode : null) : node.getAtt("actionMode")
 					];
 					// MTODO: IMPLEMENT
 					//vpadMap.set(node.getAtt("menuName"), arr);
