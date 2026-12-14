@@ -608,12 +608,22 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		for (o in body) if (o != null) o.visible = true;
 		for (mi in 0...4) { modeBtns[mi].visible = true; modeTxts[mi].visible = true; }
 
+		var isHbMode:Bool = (options[curOption] == 'Hitbox');
+
 		// 方向键 y=94，4x34 + 3x8 = 160，居中 x=90
 		var nudgeX:Float = OX + 90;
 		nudgeL.setPosition(nudgeX, OY + 94);
 		nudgeD.setPosition(nudgeX + 42, OY + 94);
 		nudgeU.setPosition(nudgeX + 84, OY + 94);
 		nudgeR.setPosition(nudgeX + 126, OY + 94);
+
+		// 碰撞箱模式：位置/大小/屏幕都无意义，只留透明度与样式
+		if (isHbMode)
+		{
+			nudgeL.visible = nudgeU.visible = nudgeD.visible = nudgeR.visible = false;
+			minusBg.visible = sizeLabel.visible = plusBg.visible = false;
+			screenBg.visible = screenValue.visible = false;
+		}
 
 		// SIZE y=136
 		minusBg.setPosition(OX + 14, OY + 136);
