@@ -124,6 +124,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var resetTxt:FlxText;
 	var saveBg:FlxSprite;
 	var saveTxt:FlxText;
+	var modeBtns:Array<FlxSprite> = [];
+	var modeTxts:Array<FlxText> = [];
 	var arrowL:FlxSprite;
 	var arrowR:FlxSprite;
 	var arrowLTxt:FlxSprite;
@@ -358,14 +360,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		add(foldTxt);
 
 		// POSITION 折叠条
-		posHead = MobileUIStyle.roundRectSprite(PW - 40, 28, 8, C_BTN);
-		posHead.cameras = [ui]; add(posHead);
-		posHeadTxt = new FlxText(0, 0, PW - 60, "POSITION", 10);
-		posHeadTxt.setFormat(font, 10, C_MUTED, FlxTextAlign.LEFT);
-		posHeadTxt.cameras = [ui]; add(posHeadTxt);
-
-		posTri = uiSprite('ic_foldc', 12, 12);
-		add(posTri);
+		// POSITION 折叠区已废弃，改为仅记录不渲染
+		posHead = new FlxSprite();
+		posHeadTxt = new FlxText(0, 0, 10, "");
+		posTri = new FlxSprite();
 
 		// IDLE / PRESSED 透明度
 		idleLabel = new FlxText(0, 0, 110, "IDLE ALPHA", 9);
@@ -503,7 +501,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	function buildPanelList():Void
 	{
 		panelItems = [panelTitle, foldBtn, foldTxt, styleBg, styleTxt, arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
-			posHead, posHeadTxt, posTri, nudgeL, nudgeU, nudgeD, nudgeR,
+			nudgeL, nudgeU, nudgeD, nudgeR,
 			minusBg, minusTxt, sizeLabel, plusBg, plusTxt,
 			idleTrack, idleFillL, idleFill, idleFillR, pressTrack, pressFillL, pressFill, pressFillR,
 			idleTrack, idleFillL, idleFill, idleFillR, pressTrack, pressFillL, pressFill, pressFillR,
@@ -554,22 +552,48 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		];
 
 		// 已废弃的 POSITION 折叠控件永久隐藏
-		posHead.visible = false;
-		posHeadTxt.visible = false;
-		if (posTri != null) posTri.visible = false;
 
-		// 类型行 y=52
-		arrowL.setPosition(OX + 14, OY + 52);
-		itemText.x = OX + 56;
-		itemText.fieldWidth = 200;
-		itemText.y = arrowL.y + (34 - itemText.height) * 0.5;
-		arrowR.setPosition(OX + 292, OY + 52);
+
+		// 4 个模式按钮（34 高，等分 4 列）
+		for (mi in 0...4)
+		{
+			var mb = stripSprite(FR_PLAIN, 34);
+			add(mb);
+			modeBtns.push(mb);
+			var mt = new FlxText(0, 0, 76, "", 11);
+			mt.setFormat(font, 11, C_MUTED, FlxTextAlign.CENTER);
+			mt.cameras = [ui];
+			add(mt);
+			modeTxts.push(mt);
+		}
+		var modeNames:Array<String> = ["Hitbox", "Pad L", "Pad R", "Free"];
+		for (mi in 0...4) modeTxts[mi].text = modeNames[mi];
+
+		// 4 个模式按钮 y=52，等分宽度
+		var colW:Float = 312 / 4;   // 78
+		for (mi in 0...4)
+		{
+			modeBtns[mi].scale.set((colW - 4) / 34 * 0.5, 0.5);
+			modeBtns[mi].updateHitbox();
+			modeBtns[mi].setPosition(OX + 14 + mi * colW, OY + 52);
+			modeTxts[mi].x = modeBtns[mi].x;
+			modeTxts[mi].fieldWidth = modeBtns[mi].width;
+			modeTxts[mi].y = modeBtns[mi].y + (34 - modeTxts[mi].height) * 0.5;
+			var active:Bool = (mi == curModeIndex());
+			modeBtns[mi].alpha = active ? 1.0 : 0.55;
+			modeTxts[mi].color = active ? C_CYAN : C_MUTED;
+		}
+
+		// 旧的左右箭头隐藏
+		arrowL.visible = false;
+		arrowR.visible = false;
+		itemText.visible = false;
 
 		if (!showBody)
 		{
 			for (o in body) if (o != null) o.visible = false;
-			for (o in [arrowL, itemText, arrowR, saveBg, saveTxt, resetBg, resetTxt, backBg, backText])
-				if (o != null) o.visible = true;
+			for (o in [saveBg, saveTxt, resetBg, resetTxt, backBg, backText]) if (o != null) o.visible = true;
+			for (mi in 0...4) { modeBtns[mi].visible = true; modeTxts[mi].visible = true; }
 
 			// 折叠态三按钮 y=94
 			saveBg.setPosition(OX + 18, OY + 94);
@@ -582,6 +606,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		}
 
 		for (o in body) if (o != null) o.visible = true;
+		for (mi in 0...4) { modeBtns[mi].visible = true; modeTxts[mi].visible = true; }
 
 		// 方向键 y=94，4x34 + 3x8 = 160，居中 x=90
 		var nudgeX:Float = OX + 90;
@@ -777,8 +802,24 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			if (overlapsUI(backBg)) { exitAndSave(); return; }
 			if (overlapsUI(resetBg)) { resetLayout(); return; }
 			if (overlapsUI(saveBg)) { exitAndSave(); return; }
-			if (overlapsUI(arrowL)) changeOption(-1);
-			if (overlapsUI(arrowR)) changeOption(1);
+			for (mi in 0...4)
+			{
+				if (overlapsUI(modeBtns[mi]))
+				{
+					var want:String = ['Hitbox', 'Pad-Left', 'Pad-Right', 'Pad-Custom'][mi];
+					var idx:Int = options.indexOf(want);
+					if (idx >= 0 && idx != curOption)
+					{
+						curOption = idx;
+						FlxG.sound.play(Paths.sound('menu/scroll'));
+						changeControls();
+						updatePosText();
+						setOptionText();
+						layoutPanel();
+					}
+					return;
+				}
+			}
 			if (overlapsUI(minusBg)) changeSize(-1);
 			if (overlapsUI(plusBg)) changeSize(1);
 			if (overlapsUI(screenBg)) cycleScreenMode();
@@ -1199,6 +1240,16 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		control.cameras = [ui];
 		sizedButton = null;
 		refreshSizeLabel();
+	}
+
+	/** 把 options 顺序映射到 4 个按钮：Hitbox / Pad-Left / Pad-Right / Pad-Custom */
+	function curModeIndex():Int
+	{
+		var name:String = options[curOption];
+		if (name == 'Hitbox') return 0;
+		if (name == 'Pad-Left') return 1;
+		if (name == 'Pad-Right') return 2;
+		return 3; // Pad-Custom
 	}
 
 	function changeOption(change:Int)
