@@ -939,7 +939,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// 左圆头 4px 固定、右圆头 4px 固定，中间拉伸 → 圆头永远不变形
 		var midI:Float = Math.max(iw - 8, 0);
 		idleFill.setPosition(idleFillL.x + 4, idleFillL.y);
-		idleFill.scale.set(midI / 224, 0.25);
+		idleFill.scale.set(midI / 224, 8 / idleFill.frameHeight);
 		idleFillR.setPosition(idleFillL.x + 4 + midI, idleFillL.y);
 		idleFillL.visible = iw > 8;
 		idleFill.visible = midI > 0.5;
@@ -947,7 +947,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		var midP:Float = Math.max(pw - 8, 0);
 		pressFill.setPosition(pressFillL.x + 4, pressFillL.y);
-		pressFill.scale.set(midP / 224, 0.25);
+		pressFill.scale.set(midP / 224, 8 / pressFill.frameHeight);
 		pressFillR.setPosition(pressFillL.x + 4 + midP, pressFillL.y);
 		pressFillL.visible = pw > 8;
 		pressFill.visible = midP > 0.5;
@@ -1060,6 +1060,16 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 				syncSelectedData();
 				if (TouchUtil.justPressed) beginDrag(TouchUtil.touch, picked);
 			}
+			else if (picked == null && TouchUtil.justPressed)
+			{
+				// 点空白处取消选中；点面板本身不取消
+				var onPanel:Bool = overlapsUI(panelImg);
+				if (!onPanel && sizedButton != null)
+				{
+					sizedButton = null;
+					updateSelBorder();
+				}
+			}
 		}
 	}
 
@@ -1147,9 +1157,26 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 	function changeSize(dir:Int):Void
 	{
-		if (sizedButton == null) return;
+		var modeName:String = options[curOption];
+		var isPreset:Bool = (modeName == 'Pad-Left' || modeName == 'Pad-Right');
+
+		if (!isPreset && sizedButton == null) return;
+
 		var f:Float = FlxMath.bound(currentSizeFactor() + 0.05 * dir, 0.3, 2.0);
-		applyButtonScale(sizedButton, TouchPad.getDefaultButtonScale() * f);
+		var target:Float = TouchPad.getDefaultButtonScale() * f;
+
+		if (isPreset)
+		{
+			// 预设模式：改大小 = 改所有按钮
+			if (control != null && control.touchPad != null)
+				control.touchPad.forEachAlive(function(b:TouchButton) applyButtonScale(b, target));
+		}
+		else
+		{
+			// 自由模式：只改选中的
+			applyButtonScale(sizedButton, target);
+		}
+
 		refreshSizeLabel();
 		FlxG.sound.play(Paths.sound('menu/scroll'));
 	}
