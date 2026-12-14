@@ -267,6 +267,21 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		arrowR = stripSprite(FR_RIGHT, 30);
 		arrowR.cameras = [ui]; add(arrowR);
+
+		// 4 个模式按钮（只创建一次）
+		var modeNames:Array<String> = ["Hitbox", "Pad L", "Pad R", "Free"];
+		for (mi in 0...4)
+		{
+			var mb = stripSprite(FR_PLAIN, 34);
+			add(mb);
+			modeBtns.push(mb);
+			var mt = new FlxText(0, 0, 76, "", 11);
+			mt.setFormat(font, 11, C_MUTED, FlxTextAlign.CENTER);
+			mt.cameras = [ui];
+			add(mt);
+			modeTxts.push(mt);
+			mt.text = modeNames[mi];
+		}
 		arrowRTxt = new FlxSprite(); arrowRTxt.visible = false;
 
 		add(arrowRTxt);
@@ -553,21 +568,6 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		// 已废弃的 POSITION 折叠控件永久隐藏
 
-
-		// 4 个模式按钮（34 高，等分 4 列）
-		for (mi in 0...4)
-		{
-			var mb = stripSprite(FR_PLAIN, 34);
-			add(mb);
-			modeBtns.push(mb);
-			var mt = new FlxText(0, 0, 76, "", 11);
-			mt.setFormat(font, 11, C_MUTED, FlxTextAlign.CENTER);
-			mt.cameras = [ui];
-			add(mt);
-			modeTxts.push(mt);
-		}
-		var modeNames:Array<String> = ["Hitbox", "Pad L", "Pad R", "Free"];
-		for (mi in 0...4) modeTxts[mi].text = modeNames[mi];
 
 		// 4 个模式按钮 y=52，等分宽度
 		var colW:Float = 312 / 4;   // 78
