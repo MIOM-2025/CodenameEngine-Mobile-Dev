@@ -579,8 +579,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		itemText.visible = true;
 		arrowL.setPosition(OX + 14, OY + 52);
 		arrowR.setPosition(OX + 292, OY + 52);
-		itemText.x = OX + 56;
-		itemText.fieldWidth = 200;
+		itemText.x = OX + 48;
+		itemText.fieldWidth = 244;
 		itemText.y = arrowL.y + (34 - itemText.height) * 0.5;
 		itemText.text = (options[curOption] == 'Hitbox') ? 'Hitbox' : 'Button';
 
@@ -606,14 +606,15 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		{
 			for (o in body) if (o != null) o.visible = false;
 			for (o in [saveBg, saveTxt, resetBg, resetTxt, backBg, backText]) if (o != null) o.visible = true;
-			for (mi in 0...3) { modeBtns[mi].visible = false; modeTxts[mi].visible = false; }
-
-			// 折叠态三按钮 y=94
-			saveBg.setPosition(OX + 18, OY + 94);
+			// 折叠态也显示预设三段（仅 Button 类别）；三按钮下移到 y=136
+			var isBtnCat:Bool = (options[curOption] != 'Hitbox');
+			for (mi in 0...3) { modeBtns[mi].visible = isBtnCat; modeTxts[mi].visible = isBtnCat; }
+			var yBtn:Float = isBtnCat ? OY + 136 : OY + 94;
+			saveBg.setPosition(OX + 18, yBtn);
 			centerTextIn(saveTxt, saveBg);
-			resetBg.setPosition(OX + 122, OY + 94);
+			resetBg.setPosition(OX + 122, yBtn);
 			centerTextIn(resetTxt, resetBg);
-			backBg.setPosition(OX + 226, OY + 94);
+			backBg.setPosition(OX + 226, yBtn);
 			centerTextIn(backText, backBg);
 			return;
 		}
@@ -640,8 +641,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		// SIZE y=136
 		minusBg.setPosition(OX + 14, OY + 178);
-		sizeLabel.x = OX + 56;
-		sizeLabel.fieldWidth = 200;
+		sizeLabel.x = OX + 48;
+		sizeLabel.fieldWidth = 244;
 		sizeLabel.y = minusBg.y + (34 - sizeLabel.height) * 0.5;
 		plusBg.setPosition(OX + 292, OY + 178);
 
