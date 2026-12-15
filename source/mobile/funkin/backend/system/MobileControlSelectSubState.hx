@@ -268,9 +268,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		arrowR = stripSprite(FR_RIGHT, 30);
 		arrowR.cameras = [ui]; add(arrowR);
 
-		// 4 个模式按钮（只创建一次）
-		var modeNames:Array<String> = ["Hitbox", "Pad L", "Pad R", "Free"];
-		for (mi in 0...4)
+		// 三段预设按钮（Button 类别下才有）
+		var modeNames:Array<String> = ["Pad Left", "Pad Right", "Free"];
+		for (mi in 0...3)
 		{
 			var mb = stripSprite(FR_PLAIN, 34);
 			add(mb);
@@ -569,31 +569,40 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		// 已废弃的 POSITION 折叠控件永久隐藏
 
 
-		// 4 个模式按钮 y=52，等分宽度
-		var colW:Float = 312 / 4;   // 78
-		for (mi in 0...4)
+		// 类别行 y=52：‹  类别名  ›
+		arrowL.visible = true;
+		arrowR.visible = true;
+		itemText.visible = true;
+		arrowL.setPosition(OX + 14, OY + 52);
+		arrowR.setPosition(OX + 292, OY + 52);
+		itemText.x = OX + 56;
+		itemText.fieldWidth = 200;
+		itemText.y = arrowL.y + (34 - itemText.height) * 0.5;
+		itemText.text = (options[curOption] == 'Hitbox') ? 'Hitbox' : 'Button';
+
+		// 三段预设 y=94（仅 Button 类别显示）
+		var isButtonCat:Bool = (options[curOption] != 'Hitbox');
+		var colW:Float = 312 / 3;   // 104
+		for (mi in 0...3)
 		{
-			modeBtns[mi].scale.set((colW - 4) / 34 * 0.5, 0.5);
+			modeBtns[mi].scale.set((colW - 2) / 34 * 0.5, 0.5);
 			modeBtns[mi].updateHitbox();
-			modeBtns[mi].setPosition(OX + 14 + mi * colW, OY + 52);
+			modeBtns[mi].setPosition(OX + 14 + mi * colW, OY + 94);
 			modeTxts[mi].x = modeBtns[mi].x;
 			modeTxts[mi].fieldWidth = modeBtns[mi].width;
 			modeTxts[mi].y = modeBtns[mi].y + (34 - modeTxts[mi].height) * 0.5;
-			var active:Bool = (mi == curModeIndex());
+			var active:Bool = (mi == padModeIndex());
 			modeBtns[mi].alpha = active ? 1.0 : 0.55;
 			modeTxts[mi].color = active ? C_CYAN : C_MUTED;
+			modeBtns[mi].visible = isButtonCat;
+			modeTxts[mi].visible = isButtonCat;
 		}
-
-		// 旧的左右箭头隐藏
-		arrowL.visible = false;
-		arrowR.visible = false;
-		itemText.visible = false;
 
 		if (!showBody)
 		{
 			for (o in body) if (o != null) o.visible = false;
 			for (o in [saveBg, saveTxt, resetBg, resetTxt, backBg, backText]) if (o != null) o.visible = true;
-			for (mi in 0...4) { modeBtns[mi].visible = true; modeTxts[mi].visible = true; }
+			for (mi in 0...3) { modeBtns[mi].visible = (options[curOption] != 'Hitbox'); modeTxts[mi].visible = (options[curOption] != 'Hitbox'); }
 
 			// 折叠态三按钮 y=94
 			saveBg.setPosition(OX + 18, OY + 94);
@@ -606,7 +615,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		}
 
 		for (o in body) if (o != null) o.visible = true;
-		for (mi in 0...4) { modeBtns[mi].visible = true; modeTxts[mi].visible = true; }
+		// 预设可见性由上面的 isButtonCat 决定
 
 		var isHbMode:Bool = (options[curOption] == 'Hitbox');
 
@@ -812,22 +821,42 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			if (overlapsUI(backBg)) { exitAndSave(); return; }
 			if (overlapsUI(resetBg)) { resetLayout(); return; }
 			if (overlapsUI(saveBg)) { exitAndSave(); return; }
-			for (mi in 0...4)
+			// 左右箭头：切换类别 Hitbox ↔ Button
+			if (overlapsUI(arrowL) || overlapsUI(arrowR))
 			{
-				if (overlapsUI(modeBtns[mi]))
+				var idx:Int;
+				if (options[curOption] == 'Hitbox') idx = options.indexOf('Pad-Left');
+				else idx = options.indexOf('Hitbox');
+				if (idx >= 0)
 				{
-					var want:String = ['Hitbox', 'Pad-Left', 'Pad-Right', 'Pad-Custom'][mi];
-					var idx:Int = options.indexOf(want);
-					if (idx >= 0 && idx != curOption)
+					curOption = idx;
+					FlxG.sound.play(Paths.sound('menu/scroll'));
+					changeControls();
+					updatePosText();
+					layoutPanel();
+				}
+				return;
+			}
+
+			// 三段预设：仅 Button 类别下可点
+			if (options[curOption] != 'Hitbox')
+			{
+				for (mi in 0...3)
+				{
+					if (overlapsUI(modeBtns[mi]))
 					{
-						curOption = idx;
-						FlxG.sound.play(Paths.sound('menu/scroll'));
-						changeControls();
-						updatePosText();
-						setOptionText();
-						layoutPanel();
+						var want:String = ['Pad-Left', 'Pad-Right', 'Pad-Custom'][mi];
+						var idx:Int = options.indexOf(want);
+						if (idx >= 0 && idx != curOption)
+						{
+							curOption = idx;
+							FlxG.sound.play(Paths.sound('menu/scroll'));
+							changeControls();
+							updatePosText();
+							layoutPanel();
+						}
+						return;
 					}
-					return;
 				}
 			}
 			if (overlapsUI(minusBg)) changeSize(-1);
@@ -1280,6 +1309,15 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	}
 
 	/** 把 options 顺序映射到 4 个按钮：Hitbox / Pad-Left / Pad-Right / Pad-Custom */
+	/** 当前预设索引：0=Pad-Left 1=Pad-Right 2=Pad-Custom */
+	function padModeIndex():Int
+	{
+		var name:String = options[curOption];
+		if (name == 'Pad-Left') return 0;
+		if (name == 'Pad-Right') return 1;
+		return 2;
+	}
+
 	function curModeIndex():Int
 	{
 		var name:String = options[curOption];
