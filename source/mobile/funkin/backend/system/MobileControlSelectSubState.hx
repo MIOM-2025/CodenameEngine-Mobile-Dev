@@ -555,6 +555,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		foldBtn.scale.set((24 / 34) * 0.5, (24 / 34) * 0.5);
 		foldBtn.updateHitbox();
 		foldBtn.setPosition(OX + 296, OY + 10);
+		foldTxt.setPosition(foldBtn.x + 5, foldBtn.y + 5);
+		foldTxt.loadGraphic(Paths.getPath('images/mobile/ui/' + (panelCollapsed ? 'ic_foldc' : 'ic_fold') + '.png'));
+		foldTxt.origin.set(0, 0);
+		foldTxt.scale.set(18 / foldTxt.frameWidth, 18 / foldTxt.frameHeight);
 
 		var showBody:Bool = !panelCollapsed;
 
@@ -602,7 +606,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		{
 			for (o in body) if (o != null) o.visible = false;
 			for (o in [saveBg, saveTxt, resetBg, resetTxt, backBg, backText]) if (o != null) o.visible = true;
-			for (mi in 0...3) { modeBtns[mi].visible = (options[curOption] != 'Hitbox'); modeTxts[mi].visible = (options[curOption] != 'Hitbox'); }
+			for (mi in 0...3) { modeBtns[mi].visible = false; modeTxts[mi].visible = false; }
 
 			// 折叠态三按钮 y=94
 			saveBg.setPosition(OX + 18, OY + 94);
@@ -619,12 +623,12 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		var isHbMode:Bool = (options[curOption] == 'Hitbox');
 
-		// 方向键 y=94，4x34 + 3x8 = 160，居中 x=90
+		// 方向键 y=136（下移，避免和 y=94 的预设重叠）
 		var nudgeX:Float = OX + 90;
-		nudgeL.setPosition(nudgeX, OY + 94);
-		nudgeD.setPosition(nudgeX + 42, OY + 94);
-		nudgeU.setPosition(nudgeX + 84, OY + 94);
-		nudgeR.setPosition(nudgeX + 126, OY + 94);
+		nudgeL.setPosition(nudgeX, OY + 136);
+		nudgeD.setPosition(nudgeX + 42, OY + 136);
+		nudgeU.setPosition(nudgeX + 84, OY + 136);
+		nudgeR.setPosition(nudgeX + 126, OY + 136);
 
 		// 碰撞箱模式：位置/大小/屏幕都无意义，只留透明度与样式
 		if (isHbMode)
@@ -635,16 +639,16 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		}
 
 		// SIZE y=136
-		minusBg.setPosition(OX + 14, OY + 136);
+		minusBg.setPosition(OX + 14, OY + 178);
 		sizeLabel.x = OX + 56;
 		sizeLabel.fieldWidth = 200;
 		sizeLabel.y = minusBg.y + (34 - sizeLabel.height) * 0.5;
-		plusBg.setPosition(OX + 292, OY + 136);
+		plusBg.setPosition(OX + 292, OY + 178);
 
 		// 滑条 IDLE y=178 / PRESSED y=206
 		var slX:Float = OX + 130;
-		var slY1:Float = OY + 178;
-		var slY2:Float = OY + 206;
+		var slY1:Float = OY + 220;
+		var slY2:Float = OY + 248;
 		idleTrack.setPosition(slX, slY1);
 		idleFillL.setPosition(slX, slY1);
 		idleFillR.setPosition(slX + 116, slY1);
@@ -662,7 +666,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		pressVal.y = slY2 + (8 - pressVal.height) * 0.5;
 
 		// SCREEN y=240
-		screenBg.setPosition(OX + 14, OY + 240);
+		screenBg.setPosition(OX + 14, OY + 282);
 		screenValue.x = screenBg.x;
 		screenValue.fieldWidth = screenBg.width;
 		screenValue.y = screenBg.y + (screenBg.height - screenValue.height) * 0.5;
@@ -672,18 +676,18 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		styleBg.visible = styleTxt.visible = isHb;
 		if (isHb)
 		{
-			styleBg.setPosition(OX + 14, OY + 240);
+			styleBg.setPosition(OX + 14, OY + 282);
 			styleTxt.x = styleBg.x;
 			styleTxt.fieldWidth = styleBg.width;
 			styleTxt.y = styleBg.y + (styleBg.height - styleTxt.height) * 0.5;
 		}
 
 		// 三按钮 y=288，x=18/122/226
-		saveBg.setPosition(OX + 18, OY + 288);
+		saveBg.setPosition(OX + 18, OY + 330);
 		centerTextIn(saveTxt, saveBg);
-		resetBg.setPosition(OX + 122, OY + 288);
+		resetBg.setPosition(OX + 122, OY + 330);
 		centerTextIn(resetTxt, resetBg);
-		backBg.setPosition(OX + 226, OY + 288);
+		backBg.setPosition(OX + 226, OY + 330);
 		centerTextIn(backText, backBg);
 
 		refreshSliders();
