@@ -536,7 +536,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var OY:Float = PY + 60;
 		var PW:Float = 340;
 
-		var texName:String = panelCollapsed ? 'panel_fold' : 'panel_open';
+		var hbMode:Bool = (options[curOption] == 'Hitbox');
+		var texName:String = panelCollapsed ? 'panel_fold' : (hbMode ? 'panel_hitbox' : 'panel_open');
 		if (panelTexName != texName)
 		{
 			panelTexName = texName;
@@ -646,10 +647,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		sizeLabel.y = minusBg.y + (34 - sizeLabel.height) * 0.5;
 		plusBg.setPosition(OX + 292, OY + 178);
 
-		// 滑条 IDLE y=178 / PRESSED y=206
+		// 滑条：Button 类别 220/248；Hitbox 类别 94/122（更紧凑）
 		var slX:Float = OX + 130;
-		var slY1:Float = OY + 220;
-		var slY2:Float = OY + 248;
+		var slY1:Float = hbMode ? OY + 94 : OY + 220;
+		var slY2:Float = hbMode ? OY + 122 : OY + 248;
 		idleTrack.setPosition(slX, slY1);
 		idleFillL.setPosition(slX, slY1);
 		idleFillR.setPosition(slX + 116, slY1);
@@ -677,18 +678,19 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		styleBg.visible = styleTxt.visible = isHb;
 		if (isHb)
 		{
-			styleBg.setPosition(OX + 14, OY + 282);
+			styleBg.setPosition(OX + 14, OY + 150);
 			styleTxt.x = styleBg.x;
 			styleTxt.fieldWidth = styleBg.width;
 			styleTxt.y = styleBg.y + (styleBg.height - styleTxt.height) * 0.5;
 		}
 
 		// 三按钮 y=288，x=18/122/226
-		saveBg.setPosition(OX + 18, OY + 330);
+		var yAct:Float = hbMode ? OY + 200 : OY + 330;
+		saveBg.setPosition(OX + 18, yAct);
 		centerTextIn(saveTxt, saveBg);
-		resetBg.setPosition(OX + 122, OY + 330);
+		resetBg.setPosition(OX + 122, yAct);
 		centerTextIn(resetTxt, resetBg);
-		backBg.setPosition(OX + 226, OY + 330);
+		backBg.setPosition(OX + 226, yAct);
 		centerTextIn(backText, backBg);
 
 		refreshSliders();
