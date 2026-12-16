@@ -450,3 +450,24 @@ cat /tmp/vs.js
 - Hitbox 展开 252；Hitbox 折叠 144（修复前本体 190 留白 62）；Button 折叠 190
 - 放慢动画抓中间帧因热刷新缓存未截到，未单独验证（公式为连续拉伸，终态与公式一致）
 - 预览脚本（仓库与设备 mod 一致）：uiPreview.hx 557 行；新素材已同步 assets/images/mobile/ui/ 与设备 mod images/mobile/ui/
+
+---
+
+## 15. SCREEN / SIZE 新动画（2026-12-17，覆盖 §7.5 逐字符方案）
+
+### 15.1 SCREEN 模式切换（SCRANIM，0.22s）
+- 旧文本 SCR_OLD（新增文本）：前 45% 向左滑出 26px 并淡出（alpha 1→0）。
+- 新文本 SCR_TXT：直接置为新串，用 FlxText.clipRect 从左向右快速揭示（w = (textWidth+6)·t^0.55），起始 18% 闪白一下再回青色。
+- 前沿青色半圆光点 SCR_DOT（fill_l 素材放大到 12×14 逻辑，左半圆头）：跟随揭示右边缘从左扫到右，后 30% 淡出。
+- 不再逐字符删旧/展开；动画结束清 clipRect / 恢复青色 / 隐藏旧文本和光点。
+
+### 15.2 SIZE 数值缩放（SIZP，0.18s）
+- 点击 ± 时记 SIZEFROM=旧值、SIZEV=新值、SIZP=0；数字在动画中滚动（round(lerp(from,to,ease-out-cubic))）。
+- 数字文本用 clipRect 从左快速揭示（t^0.55，起步极快），起源是青色半圆光点 SIZE_DOT（fill_l 12×14）扫过；起始闪白，后 30% 光点淡出。
+- 结束恢复 clipRect=null、原色、隐藏光点；RESET 同时重置 SIZEV/SIZEFROM/SIZP。
+- 实现要点：FlxText.clipRect 与 textWidth 在 hscript 中可用（放慢倍率抓中间帧确认：数字被裁到左端、光点显示）。
+
+### 15.3 验证
+- 虚拟屏终态：SCREEN WINDOW→FULLSCREEN→16:9 正确；SIZE 100%→105% 正确，无脚本报错。
+- 中间帧：临时把时长改为 /22（SCREEN）与 /18（SIZE）后抓帧，确认揭示+光点生效；已恢复 0.22/0.18 并热刷新，仓库与设备脚本一致。
+- 正式版 Haxe 的 SCREEN/SIZE 动画仍需同步本节（当前正式版初稿还是旧逐字符/无 SIZE 动画）。

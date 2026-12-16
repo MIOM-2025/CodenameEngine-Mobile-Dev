@@ -12,6 +12,10 @@ var SCRFULL = "SCREEN: WINDOW";
 var SCROLDTXT = "SCREEN: WINDOW";
 var SCROLDLEN = 14;
 var SCRANIM = 1.0;
+var SIZP = 1.0;
+var SIZEFROM = 100;
+var SCR_OLD = null; var SCR_DOT = null; var SCR_CLIP = null;
+var SIZE_DOT = null; var SIZE_CLIP = null;
 
 var FL = 1.0; var FLs = 1.0; var FLt = 1.0; var FLp = 1.0;
 var DIR = 0.0; var DIRs = 0.0; var DIRt = 0.0; var DIRp = 1.0;
@@ -148,22 +152,81 @@ function setVals() {
     setGroup(IDLE_HIT, ah);
     setGroup(PRESS_HIT, ah);
 }
+// SCREEN 切换：旧文本向左滑出淡出；新文本从左侧快速揭示（前沿是青色半圆光点）
 function setScrText() {
+    var actB = FL * CATK;
     if (SCRANIM >= 1.0) {
         SCR_TXT.text = SCRFULL;
+        SCR_TXT.clipRect = null;
+        SCR_TXT.color = 0xFF22D3EE;
+        SCR_TXT.alpha = actB;
+        SCR_OLD.visible = false;
+        SCR_DOT.visible = false;
         return;
     }
-    if (SCRANIM < 0.45) {
-        var k = SCRANIM / 0.45;
-        var n = Std.int(SCROLDLEN * (1.0 - k));
-        if (n < 0) n = 0;
-        SCR_TXT.text = SCROLDTXT.substr(0, n);
-    } else {
-        var k2 = (SCRANIM - 0.45) / 0.55;
-        var n2 = Std.int(SCRFULL.length * k2);
-        if (n2 < 0) n2 = 0;
-        SCR_TXT.text = SCRFULL.substr(0, n2);
+    var t = SCRANIM;
+    // 旧文本：向左滑出并淡出（前 45%）
+    var q = t / 0.45;
+    if (q > 1.0) q = 1.0;
+    SCR_OLD.visible = actB > 0.01;
+    SCR_OLD.text = SCROLDTXT;
+    SCR_OLD.x = SCR_TXT.x - 26.0 * q;
+    SCR_OLD.y = SCR_TXT.y;
+    SCR_OLD.alpha = (1.0 - q) * actB;
+    // 新文本：从左快速揭示，起始闪白一下
+    var e = 1.0 - Math.pow(1.0 - t, 3.0);
+    SCR_TXT.text = SCRFULL;
+    SCR_TXT.color = (t < 0.18) ? 0xFFFFFFFF : 0xFF22D3EE;
+    SCR_TXT.alpha = actB;
+    var tw = SCR_TXT.textWidth;
+    if (tw < 1.0) tw = 300.0;
+    var clipX = (312.0 - tw) * 0.5 - 3.0;
+    var w = (tw + 6.0) * Math.pow(t, 0.55);
+    if (w < 0.5) w = 0.5;
+    if (w > tw + 6.0) w = tw + 6.0;
+    SCR_CLIP.x = clipX; SCR_CLIP.y = 0.0;
+    SCR_CLIP.width = w; SCR_CLIP.height = 80.0;
+    SCR_TXT.clipRect = SCR_CLIP;
+    // 前沿青色半圆光点随揭示从左扫到右，后 30% 淡出
+    var fade = 1.0 - (t - 0.55) / 0.30;
+    if (fade < 0.0) fade = 0.0;
+    if (fade > 1.0) fade = 1.0;
+    SCR_DOT.visible = (t < 0.86) && actB > 0.01;
+    SCR_DOT.x = SCR_TXT.x + clipX + w - 6.0;
+    SCR_DOT.y = SCR_TXT.y + 2.0;
+    SCR_DOT.alpha = fade * actB;
+}
+// SIZE 值变化：数字快速滚动；新数字从左侧揭示（前沿青色半圆光点）
+function setSizeText() {
+    var actB = FL * CATK;
+    if (SIZP >= 1.0) {
+        SIZE_TXT.text = "" + SIZEV + "%";
+        SIZE_TXT.clipRect = null;
+        SIZE_TXT.color = 0xFFE6EDF6;
+        SIZE_DOT.visible = false;
+        return;
     }
+    var t = SIZP;
+    var e = 1.0 - Math.pow(1.0 - t, 3.0);
+    var cur = Math.round(SIZEFROM + (SIZEV - SIZEFROM) * e);
+    SIZE_TXT.text = "" + cur + "%";
+    SIZE_TXT.color = (t < 0.18) ? 0xFFFFFFFF : 0xFFE6EDF6;
+    var tw = SIZE_TXT.textWidth;
+    if (tw < 1.0) tw = 40.0;
+    var clipX = (244.0 - tw) * 0.5 - 3.0;
+    var w = (tw + 6.0) * Math.pow(t, 0.55);
+    if (w < 0.5) w = 0.5;
+    if (w > tw + 6.0) w = tw + 6.0;
+    SIZE_CLIP.x = clipX; SIZE_CLIP.y = 0.0;
+    SIZE_CLIP.width = w; SIZE_CLIP.height = 80.0;
+    SIZE_TXT.clipRect = SIZE_CLIP;
+    var fade = 1.0 - (t - 0.55) / 0.30;
+    if (fade < 0.0) fade = 0.0;
+    if (fade > 1.0) fade = 1.0;
+    SIZE_DOT.visible = (t < 0.86) && actB > 0.01;
+    SIZE_DOT.x = SIZE_TXT.x + clipX + w - 6.0;
+    SIZE_DOT.y = SIZE_TXT.y + 3.0;
+    SIZE_DOT.alpha = fade * actB;
 }
 function layoutAll() {
     // 面板三段九宫格：顶/底固定，中段随内容高 HH 拉伸（顶部固定、底边连续移动）
@@ -211,7 +274,7 @@ function layoutAll() {
     }
 
     setVals();
-    SIZE_TXT.text = "" + SIZEV + "%";
+    setSizeText();
 }
 function syncAnim() {
     var tf = FOLDED ? 0.0 : 1.0;
@@ -299,7 +362,10 @@ function doReset() {
     SCRMODE = 0;
     SCRFULL = "SCREEN: WINDOW";
     SCRANIM = 1.0;
+    SIZP = 1.0;
+    SIZEFROM = 100;
     setScrText();
+    setSizeText();
     SEG_ON.x = SEG_X;
     for (j in 0...3) {
         SEG_TXTS[j].color = (j == 0) ? 0xFF22D3EE : 0xFF8CA3BA;
@@ -361,6 +427,8 @@ function create() {
     regBtn("sizeM", sm);
     SIZE_TXT = txt("100%", OX + 48, OY + 184, 244, 14, 0xFFE6EDF6, "center");
     G_BTNREST.push(SIZE_TXT); GB_BASEY.push(184.0);
+    SIZE_DOT = img("fill_l", OX + 48, OY + 190, 12, 14);
+    SIZE_DOT.visible = false;
     var sp = strip(OX + 292, OY + 178, 4, 34);
     G_BTNREST.push(sp); GB_BASEY.push(178.0);
     regBtn("sizeP", sp);
@@ -375,6 +443,12 @@ function create() {
     SCR_TXT = txt(SCRFULL, OX + 14, OY + 292, 312, 12, 0xFF22D3EE, "center");
     G_BTNREST.push(SCR_TXT); GB_BASEY.push(292.0);
     regBtn("screen", SCR_TXT);
+    SCR_OLD = txt("", OX + 14, OY + 292, 312, 12, 0xFF22D3EE, "center");
+    SCR_OLD.visible = false;
+    SCR_DOT = img("fill_l", OX + 14, OY + 296, 12, 14);
+    SCR_DOT.visible = false;
+    SCR_CLIP = Type.createInstance(Type.resolveClass("flixel.math.FlxRect"), [0.0, 0.0, 1.0, 80.0]);
+    SIZE_CLIP = Type.createInstance(Type.resolveClass("flixel.math.FlxRect"), [0.0, 0.0, 1.0, 80.0]);
 
     var stb = img("bar", OX + 14, OY + 156, 312, 34);
     G_HIT.push(stb); G_HIT_BASE.push(156.0);
@@ -436,8 +510,12 @@ function update(elapsed) {
         }
     }
     if (SCRANIM < 1.0) {
-        SCRANIM += elapsed / 0.3;
+        SCRANIM += elapsed / 0.22;
         if (SCRANIM > 1.0) SCRANIM = 1.0;
+    }
+    if (SIZP < 1.0) {
+        SIZP += elapsed / 0.18;
+        if (SIZP > 1.0) SIZP = 1.0;
     }
 
     layoutAll();
@@ -534,11 +612,15 @@ function update(elapsed) {
         }
         if (CAT == 1 && FL > 0.5) {
             if (mx >= OX + 14 && mx <= OX + 48 && my >= OY + 178 - drop && my <= OY + 212 - drop) {
+                SIZEFROM = SIZEV;
                 SIZEV = clampv(SIZEV - 5, 50, 200);
+                SIZP = 0.0;
                 return;
             }
             if (mx >= OX + 292 && mx <= OX + 326 && my >= OY + 178 - drop && my <= OY + 212 - drop) {
+                SIZEFROM = SIZEV;
                 SIZEV = clampv(SIZEV + 5, 50, 200);
+                SIZP = 0.0;
                 return;
             }
             if (mx >= OX + 14 && mx <= OX + 326 && my >= OY + 282 - drop && my <= OY + 316 - drop) {
