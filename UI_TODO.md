@@ -45,13 +45,71 @@
 
 - [ ] 1. 面板 PNG 重渲染：加入类别行 + 三段预设的尺寸
 - [ ] 2. 阴影改为右下偏移（重新渲染面板 PNG）
-- [ ] 3. 类别行：‹ Hitbox/Button › 左右切换
-- [ ] 4. Button 类别才显示三段预设
-- [ ] 5. 方向键恢复（Button 类别下显示）
-- [ ] 6. 滑条：左端对齐 + 同高 + 圆角
+- [x] 3. 类别行：‹ Hitbox/Button › 左右切换
+- [x] 4. Button 类别才显示三段预设
+- [x] 5. 方向键恢复（Button 类别下显示）
+- [x] 6. 滑条：左端对齐 + 同高 + 圆角
 - [ ] 7. 阴影方向（代码侧）
 - [ ] 8. 编译验证
 - [ ] 9. 装机验证
+
+## 预览迭代方式（铁律）
+
+- 改预览只用**热刷新**：`uiPreview.hx` 每 0.4s 轮询自身 mtime，变化就 `FlxG.resetState()`
+- **禁止 force-stop / 重启软件**；改完脚本等一下让游戏自己刷新即可
+- 只有首次加载「带热刷新代码」的脚本需要一次重启，之后不再重启
+
+## 已验证的预览迭代流程（2026-12-17）
+
+- 改 `uiPreview.hx` → 用短距 swipe 点左下角热区（显示坐标 60,960，ms≥150）→ `FlxG.resetState()` 重载脚本 → `see` 截图。**全程不重启软件**
+- 脚本 `update()` 里用 `FlxG.mouse.justReleased` + `FlxG.mouse.x/y`（逻辑坐标，1280×720）
+- 诊断刷新成功的标志：改标题/改位置后热刷新画面立即变化
+
+## 预览已完成的差异与交互（2026-12-17）
+
+- 类别行 ‹ Hitbox / Button › 点击切换：Button 显示三段预设+方向键+SIZE+SCREEN，Hitbox 显示滑条+STYLE: WHITE
+- 三段预设点击切换（seg_on 高亮 + 文字变色），带 1px 分隔线
+- SIZE − / + 每次 ±5%（50–200%），实时更新百分比
+- IDLE / PRESSED 滑条按住拖动改值（0–100），填充与数字实时更新
+- SCREEN 条点击在 `WINDOW` / `FULL` 间切换
+- 折叠按钮（右上）：展开 = panel_open，折叠 = panel_fold + 只留类别行与三个按钮，图标 ▼/▲ 切换
+- RESET 恢复默认值（100% / 70 / 35 / Pad Left / WINDOW）
+- 两个类别共用同一张 panel_open（同面板）
+
+## 第二轮改动（折叠/拖动/动画，2026-12-17）
+
+- 折叠态（Button 模式）保留预设条 + 两条滑条：可点预设、可拖滑条；箭头/SIZE/SCREEN/STYLE 淡出隐藏
+- 重渲染 `panel_fold.png`（920×736，内容高 248）以容纳折叠态内容
+- 三个按钮下边缘距面板内容底恒为 16px：展开 y=330..368，折叠 y=194..232，动画中线性插值（实时一致）
+- 悬浮窗可拖动：按住标题栏移动（阈值 4px 与点击区分），所有元素一起移动
+- 折叠/展开 0.18s 动画：面板 `scale.y` 0.5→0.3651 纵向收缩（`panel_open`，结束后切 `panel_fold`）、内容 alpha=1-2A 淡出、预设条/滑条/按钮 y 插值、fold 图标 A=0.5 切换 ▼/▲
+- 滑条改为锁定拖动：按下轨道后一直跟随手指直到松手，移出轨道也继续跟（实测斜向 drag 70→81）
+
+## 折叠动画修复（2026-12-17 第三轮）
+
+- 折叠态内容全部淡出隐藏（预设条/滑条/STYLE/箭头/SIZE/SCREEN）：alpha=1-2A，A>0.5 时 visible=false；折叠态只剩标题+类别行+三按钮
+- 上边缘固定：`PANEL.origin.set(0,0)` + `PANEL.offset.set(0,0)`，只用 `scale.y = 0.5 - 0.19444*ANIM` 控制高度（504→308），**不再调用 `updateHitbox`**（它按中心缩放会导致顶边跳动）
+- `panel_fold.png` 恢复 920×616（内容 188）；折叠态按钮 y=134（底边仍距面板底 16）
+- 动画 0.1s、ease-out `1-(1-t)²`（先快后慢）；动画中途再点折叠 → 从当前 ANIM 反向，不跳变
+- 滑条/预设坐标固定（不再随 ANIM 插值），消除折叠后重叠/错位
+- 修复：`layoutAll()` 漏更新 `CAT_TXT.text`（Hitbox 类别名仍显示 Button）
+
+## 紧凑化 + 顶部固定 + 选中框遮挡修复（2026-12-17 第四轮）
+
+- 预设选中框中间格左边缘被 1px 分隔线盖住 → 创建顺序改为 bar → 分隔线 → seg_on → 文字（线在下层）
+- 面板按状态选素材并「命中内容高度」：Button 展开 `panel_open`(384)、Hitbox 展开 `panel_hitbox`(252)、折叠 `panel_fold`(144，重新渲染 920×528)
+  - 按钮底边永远距面板内容底 16：Button 展开 y=330、Hitbox 展开 y=198、折叠 y=90（动画中按 ANIM 插值）
+- 上边缘固定（关键）：**不再缩放面板素材**（缩放会把 60px 阴影边距一起缩，可见上边先上移再在切素材时纠正）。改为 `clipRect` 裁切底部（顶部像素不动），素材保持 scale 0.5、origin/offset=0；ANIM=1 时切对应素材并去掉 clip
+  - Button 展开 clip 高 1008 → 528；Hitbox 展开 744 → 528（物理像素）
+  - FlxRect 在 hscript 里用 `Type.createInstance(Type.resolveClass("flixel.math.FlxRect"), [...])` 创建
+- `bar.png` / `seg_on.png` 同步进了 repo assets（之前只在 mod 目录）
+
+## 第五轮（已验证，2026-12-17 接手）
+
+- 接手修复 `layoutAll()`：恢复动作按钮 y（局部变量 `aim/atx` 取 `ACT_IMG[i]/ACT_TXT[i]`），折叠/切换类别时按钮随高度移动
+- 虚拟屏逐项验证：初始 Button/Pad Left（高 340，无方向键）、Free（高 384 + 方向键）、Hitbox（252）、折叠（Button 190/Hitbox 144，按钮 y=136/90）、SCREEN 三模式 + 逐字符动画（临时放慢验证中间态后还原）、SIZE、滑条拖动、RESET、标题拖动
+- 未单独截帧验证：按压缩放 0.85↔1.0、0.2s 状态动画中间帧（代码路径已确认）
+- 脚本仓库副本：根目录 `uiPreview.hx`（584 行，与设备 mod 一致）
 
 ## 踩坑记录
 
@@ -67,3 +125,13 @@
 7. 截图必须隔离元素（visibility 隐藏其它）
 8. `scale.y = 0.25` 会让 16px 素材显示成 4px（应为 0.5）
 9. `legend` / `font` 等局部变量跨函数不可见
+10. 改脚本后不要重启软件 → 用 `FlxG.resetState()` 热刷新（见上）
+11. `Sys` 在脚本里调静态方法报 `Null Function Pointer`，**不可用于文件轮询**
+12. vScreen 的 `tap` 是瞬时按下抬起，Flixel 的 `FlxG.mouse.justPressed` 抓不到 → 用短距 `swipe`（ms≥150）模拟点击，脚本用 `justReleased`
+13. vScreen 帧序号随时在变，`see` 后要立刻动作，否则 `STALE_FRAME`（未执行，可重试）
+14. `FlxG.mouse.x/y` 已是游戏逻辑坐标；坐标换算用 逻辑×显示比例（1792/1280=1.4）
+15. 改脚本后 `FlxG.resetState()` 会重新读取脚本文件；不重启软件也能生效
+16. 改 `scale` 前不要手动改 `origin`（会导致整体位移）→ 统一 `scale.set()` 后 `updateHitbox()` 再设 `x/y`
+17. 折叠/展开动画若用 `updateHitbox()` 重算会按中心缩放 → 顶边跳动；要顶边固定就用 origin(0,0)+offset(0,0) 直接设 `scale.y` 与 x/y
+18. 折叠态内容必须随 alpha 一起 `visible=false`，只靠透明会残留点击判定与错位重叠
+19. 动画中途反向要记录 ANIM_START/ANIM_T 从当前进度重新 ease，不能直接跳目标
