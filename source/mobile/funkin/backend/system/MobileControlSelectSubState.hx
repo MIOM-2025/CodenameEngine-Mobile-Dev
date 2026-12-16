@@ -537,7 +537,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var PW:Float = 340;
 
 		var hbMode:Bool = (options[curOption] == 'Hitbox');
-		var texName:String = panelCollapsed ? 'panel_fold' : (hbMode ? 'panel_hitbox' : 'panel_open');
+		var texName:String = panelCollapsed ? 'panel_fold' : 'panel_open';
 		if (panelTexName != texName)
 		{
 			panelTexName = texName;
