@@ -18,10 +18,7 @@ var DIR = 0.0; var DIRs = 0.0; var DIRt = 0.0; var DIRp = 1.0;
 var CATK = 1.0; var CATKs = 1.0; var CATKt = 1.0; var CATKp = 1.0;
 var HH = 340.0; var HHs = 340.0; var HHt = 340.0; var HHp = 1.0;
 
-var PANEL = null;
-var PANELNAME = "";
-var PSRC = "open";
-var CLIP = null;
+var PANEL_TOP = null; var PANEL_MID = null; var PANEL_BOT = null;
 var FOLD_I = null;
 var CAT_L = null; var CAT_R = null; var CAT_TXT = null;
 var SEG_ON = null;
@@ -169,32 +166,18 @@ function setScrText() {
     }
 }
 function layoutAll() {
-    var want = "open";
-    if (FOLDED) want = "fold";
-    else if (CAT == 0) want = "hitbox";
-    var needH = (HH + 120.0) * 2.0;
-    var wh = 1008.0;
-    if (want == "hitbox") wh = 744.0;
-    else if (want == "fold") wh = 620.0;
-    var useName = want;
-    if (needH > wh) useName = PSRC;
-    if (useName != PANELNAME) {
-        PANEL.loadGraphic(Paths.image("mobile/ui/panel_" + useName));
-        PANELNAME = useName;
-    }
-    PANEL.origin.set(0, 0);
-    PANEL.offset.set(0, 0);
-    PANEL.scale.set(0.5, 0.5);
-    PANEL.x = PX; PANEL.y = PY;
-    var mh = 1008.0;
-    if (PANELNAME == "hitbox") mh = 744.0;
-    else if (PANELNAME == "fold") mh = 620.0;
-    if (needH >= mh) {
-        PANEL.clipRect = null;
-    } else {
-        CLIP.height = needH;
-        PANEL.clipRect = CLIP;
-    }
+    // 面板三段九宫格：顶/底固定，中段随内容高 HH 拉伸（顶部固定、底边连续移动）
+    var midH = HH - 64.0;
+    if (midH < 1.0) midH = 1.0;
+    PANEL_TOP.origin.set(0, 0); PANEL_TOP.offset.set(0, 0);
+    PANEL_TOP.scale.set(0.5, 0.5);
+    PANEL_TOP.x = PX; PANEL_TOP.y = PY;
+    PANEL_MID.origin.set(0, 0); PANEL_MID.offset.set(0, 0);
+    PANEL_MID.scale.set(0.5, midH / 640.0);
+    PANEL_MID.x = PX; PANEL_MID.y = PY + 92.0;
+    PANEL_BOT.origin.set(0, 0); PANEL_BOT.offset.set(0, 0);
+    PANEL_BOT.scale.set(0.5, 0.5);
+    PANEL_BOT.x = PX; PANEL_BOT.y = PY + 92.0 + midH;
 
     var actB = FL * CATK;
     var actH = FL * (1.0 - CATK);
@@ -244,7 +227,6 @@ function syncAnim() {
     else if (SEL == 2) th = 384.0;
     if (HHt != th) {
         HHs = HH; HHt = th; HHp = 0.0;
-        PSRC = PANELNAME;
     }
 }
 function shiftAll(dx, dy) {
@@ -332,12 +314,9 @@ function create() {
     PY = (FlxG.height - 504) / 2;
     OX = PX + 60; OY = PY + 60;
 
-    PANEL = new FlxSprite(PX, PY);
-    PANEL.loadGraphic(Paths.image("mobile/ui/panel_open"));
-    PANEL.scale.set(0.5, 0.5);
-    add(PANEL);
-    MOVERS.push(PANEL);
-    CLIP = Type.createInstance(Type.resolveClass("flixel.math.FlxRect"), [0.0, 0.0, 920.0, 1008.0]);
+    PANEL_TOP = img("panel_top", PX, PY, 460, 92);
+    PANEL_MID = img("panel_mid", PX, PY + 92, 460, HH - 64.0);
+    PANEL_BOT = img("panel_bot", PX, PY + 92 + (HH - 64.0), 460, 92);
 
     txt("MOBILE CONTROLS", OX + 16, OY + 14, 240, 13, 0xFF22D3EE, "left");
     FOLD_I = strip(OX + 296, OY + 10, 5, 24);

@@ -384,7 +384,8 @@ cat /tmp/vs.js
 - [ ] 若 `Type.createInstance(FlxRect)` 在某些设备失效 → 用替代裁剪方案
 
 ### 稍后（用户早前要求，尚未验证/尚未做）
-- [ ] 把定稿的 UI/交互/动画移植回 Haxe：`MobileControlSelectSubState.hx`（当前仍是旧实现，需按脚本逻辑重写）
+- [x] 把定稿的 UI/交互/动画移植回 Haxe：`MobileControlSelectSubState.hx`（2026-12-17 按 uiPreview.hx 重写现代 UI；legacy UI 保留）
+- [ ] 编译验证（本机无 Android NDK/SDK，拟在 GitHub Actions 或装齐环境后跑 `lime build android`）
 - [ ] 编译 APK（GitHub Actions），装机验证（`tools.adb_install`）
 - [ ] 真正接入游戏：按钮可在游戏窗口外/黑边渲染（OpenFL MobileTouchOverlay）、Hitbox 三种屏幕尺寸模式、hitbox style 切换等
 - [ ] HTML 原型的逐字符动画效果评审（用户在网页上看）
@@ -401,3 +402,51 @@ cat /tmp/vs.js
 ---
 
 *文档整理完毕。若需扩写某节（如逐行解释 `uiPreview.hx`），可继续补充。*
+
+---
+
+## 13. Haxe 正式版移植记录（2026-12-17 接手）
+
+文件：`source/mobile/funkin/backend/system/MobileControlSelectSubState.hx`（现代 UI 分支；`MODERN_UI=false` 的 legacy UI 原样保留）。
+
+### 13.1 与预览脚本的对应
+- 字段名、坐标表、状态高度表、tween（FL/DIR/CATK/HH）、按压反馈（pressId/psScale）、字符动画（SCRANIM）、clipRect 顶部固定裁剪 → 与 `uiPreview.hx` 一致。
+- 元素创建顺序/坐标/尺寸完全照 §5.2 与脚本 `create()`；素材 `panel_open/panel_hitbox/panel_fold/bar/seg_on/track/fill*/btn_*` 走 `Paths.getPath('images/mobile/ui/...')`。
+- 面板初始位置居中：`panelX=(FlxG.width-460)/2`、`panelY=(FlxG.height-504)/2`；标题栏拖动阈值 4px。
+- 输入用 `TouchUtil`（pressed/justReleased + touch 坐标），不复用预览脚本的 `FlxG.mouse` 热角（热角仅用于预览热刷新）。
+
+### 13.2 与预览的差异（正式版需要接真实数据）
+- CAT/SEL 由 `options[curOption]` 推导：Button 类别 = Pad-Left/Pad-Right/Pad-Custom，Hitbox 类别 = Hitbox；切类别记住上次 Button 预设。
+- SIZE 走 `changeSize()`（预设改全部按钮、Free 改选中按钮；范围由 30–200% 收窄为 50–200% 与预览一致）；按钮尺寸因子作为显示百分比。
+- IDLE/PRESSED 滑条直接改 `Options.hitboxAlphaIdle/Pressed` 并 `applyCurrentAlpha()`。
+- SCREEN 循环显示顺序为预览的 WINDOW → FULLSCREEN → 16:9，映射到真实 `MobileData.screenMode`（0 → 2 → 1）。
+- STYLE 条在 Hitbox 类别可点击循环 `Options.hitboxType`（white → gradient → noGradient → hidden），文本随之更新；预览里仅显示。
+- 方向键（Free）点击调用 `nudge()` 微调选中按钮；预览里仅按压缩放。
+- RESET（`doReset()`）：SIZE 100%、alpha 70/35、SCREEN WINDOW、Button 类别回到 Pad-Left、按钮布局恢复模板；保留当前类别（预览中 CAT 不变）。
+- SAVE/EXIT 仍走 `exitAndSave()`；点按钮选中/拖动/点空白取消沿用原 `handleButtonEditing()`（仅 Free 模式）。
+- 背景：现代 UI 为纯黑（`bgTint`），不再画旧网格动画；legacy 保留原网格。
+
+### 13.3 验证状态
+- 静态核对：无重复字段/函数、无旧现代字段残留引用、括号平衡。
+- 未完成：Haxe 编译（本机仅容器环境，需安装 Haxe 4.3.7 arm64 + 全部 cne 库；正在尝试）与虚拟机/装机验证——待编译通过后补。
+
+---
+
+## 14. 面板下边缘留白修复（2026-12-17）
+
+### 14.1 根因（为什么之前下边缘空这么大）
+- panel_open.png 的本体高是 384 逻辑（为 Free 展开准备），而 Button 非 Free（Pad Left/Right）的内容高是 340（targetH()）。
+- 旧实现只把素材底部裁掉/保留阴影（clipRect + PSRC），面板本体高度无法缩短：非 Free 时按钮按 340 上移 44，但本体底边仍在 384 → 按钮底到面板本体底 = 16 + 44 = 60 逻辑 px（截图实测与计算一致）。不是设计留白，是素材高度与状态高度表不匹配；同理 Hitbox 折叠（内容 144 vs fold 本体 190）也有 46 逻辑多余留白。
+
+### 14.2 方案：面板改三段九宫格（中段随 HH 拉伸）
+- 由 panel_open.png 切出三张素材（物理像素，宽均 920）：panel_top.png 920×184（顶阴影 120 + 本体顶圆角/直边 64）→ 显示 460×92；panel_mid.png 920×640（纯色中段 + 左右描边/阴影）→ 按需竖直拉伸；panel_bot.png 920×184（本体底圆角 64 + 底部阴影 120）→ 显示 460×92
+- layoutAll()：midH = HH - 64（逻辑），mid.scale.y = midH / 640；top.y = PY，mid.y = PY + 92，bot.y = PY + 92 + midH。总可见高 = HH + 120，顶边固定、底边随 HH 连续移动，圆角/阴影始终保留。
+- 不再按状态选 panel_open/panel_hitbox/panel_fold、不再用 clipRect/PSRC（这两者只裁阴影，裁不到本体）；面板本体高 = 内容高 HH，动作按钮底边始终距本体底 16。
+- 正式版 Haxe 移植需同步此方案（当前移植初稿仍是旧素材选择，待更新并编译验证）。
+
+### 14.3 虚拟屏验证（2026-12-17）
+- Button/Pad Left 展开：本体 340，按钮底距本体底 16（修复前 60）
+- Free 展开：384，方向键出现、内容下移；放大截图检查三段拼接处无接缝
+- Hitbox 展开 252；Hitbox 折叠 144（修复前本体 190 留白 62）；Button 折叠 190
+- 放慢动画抓中间帧因热刷新缓存未截到，未单独验证（公式为连续拉伸，终态与公式一致）
+- 预览脚本（仓库与设备 mod 一致）：uiPreview.hx 557 行；新素材已同步 assets/images/mobile/ui/ 与设备 mod images/mobile/ui/

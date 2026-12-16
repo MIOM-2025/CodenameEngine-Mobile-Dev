@@ -53,6 +53,14 @@
 - [ ] 8. 编译验证
 - [ ] 9. 装机验证
 
+## 第五轮 → Haxe 正式版移植（2026-12-17）
+
+- [x] 按 uiPreview.hx 重写 `source/mobile/funkin/backend/system/MobileControlSelectSubState.hx` 现代 UI（第 5 轮视觉/动画/交互）
+- [x] 接入真实数据：options 预设、changeSize、hitboxAlpha 滑条、screenMode、hitboxType、nudge、RESET
+- [ ] Haxe 编译验证（Haxe 4.3.7 arm64 已装入 /tmp/haxe_arm，neko 在 /tmp/neko，依赖安装后跑 typecheck）
+- [ ] 虚拟屏/装机验证正式编辑器
+- 详见 UI_DESIGN_DOC.md §13
+
 ## 预览迭代方式（铁律）
 
 - 改预览只用**热刷新**：`uiPreview.hx` 每 0.4s 轮询自身 mtime，变化就 `FlxG.resetState()`
@@ -135,3 +143,12 @@
 17. 折叠/展开动画若用 `updateHitbox()` 重算会按中心缩放 → 顶边跳动；要顶边固定就用 origin(0,0)+offset(0,0) 直接设 `scale.y` 与 x/y
 18. 折叠态内容必须随 alpha 一起 `visible=false`，只靠透明会残留点击判定与错位重叠
 19. 动画中途反向要记录 ANIM_START/ANIM_T 从当前进度重新 ease，不能直接跳目标
+
+## 面板下边缘留白修复（2026-12-17）
+
+- [x] 根因：panel_open 本体 384 vs 非 Free 内容高 340 → 按钮底到本体底 60 逻辑（多 44）
+- [x] 方案：panel_open 切三段 panel_top/mid/bot，中段按 HH 拉伸，顶固定、底边连续移动
+- [x] 删除面板素材选择/clipRect；预览脚本 uiPreview.hx 更新并同步设备 mod
+- [x] 虚拟屏验证：Pad Left 340（留白 16）、Free 384、Hitbox 252、Hitbox 折叠 144、Button 折叠 190
+- [ ] 动画中间帧单独截帧（放慢时长被热刷新缓存干扰，未成功）
+- [ ] 正式版 Haxe 同步三段方案 + 编译验证

@@ -16,6 +16,7 @@ import flixel.text.FlxText;
 import funkin.game.PlayState;
 import mobile.objects.Alphabet;
 
+import flixel.math.FlxRect;
 @:access(mobile.objects.TouchButton)
 class MobileControlSelectSubState extends MusicBeatSubstate
 {
@@ -49,12 +50,13 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	/** true = 现代扁平风；false = 原有彩色网格动画风（原代码保留，可随时回退） */
 	public static var MODERN_UI:Bool = true;
 
+	// ===== 数据/相机 =====
 	var options:Array<String> = ['Pad-Right', 'Pad-Left', 'Pad-Custom', 'Hitbox'];
 	var control:MobileControls;
 	var ui:FlxCamera;
 	var curOption:Int = MobileData.mode;
 
-	// ===== 原有动画组件（保留）=====
+	// ===== 原有 components（legacy 保留）=====
 	var bg:FlxBackdrop;
 	var leftArrow:FlxSprite;
 	var rightArrow:FlxSprite;
@@ -63,114 +65,92 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var positionTextBg:FlxSprite;
 	var reset:UIButton;
 	var tweenieShit:Float = 0;
+	var dots:Array<FlxSprite> = [];
 
-	// ===== 悬浮窗 =====
-	var panelBg:FlxSprite;
-	var panelTex:String = "";
-	var panelBody:FlxSprite;
-	var panelNine:FlxTypedGroup<FlxSprite>;
-	var panelImg:FlxSprite;
-	var panelTexName:String = "";
-	var localPanelH:Float = 396;
-	var panelTitle:FlxText;
-	var panelItems:Array<Dynamic> = [];
+	// ===== 第 5 轮定稿悬浮面板（自 uiPreview.hx 移植）=====
+	// 面板左上角（与 ui 相机同一坐标系）；OX/OY 为内容区原点
 	var panelX:Float = 0;
 	var panelY:Float = 0;
-	var panelCollapsed:Bool = true;
-	var posExpanded:Bool = true;   // POSITION 折叠已移除，方向键常显
-	var draggingSlider:Int = 0;   // 0=无 1=IDLE 2=PRESSED
-	var holdMinusTime:Float = 0;
-	var holdPlusTime:Float = 0;
-	var panelDragging:Bool = false;
-	var panelGrabX:Float = 0;
-	var panelGrabY:Float = 0;
-	var foldBtn:FlxSprite;
-	var foldTxt:FlxSprite;
-	var posHead:FlxSprite;
-	var posHeadTxt:FlxText;
-	var posTri:FlxSprite;
+	var OX:Float = 0;
+	var OY:Float = 0;
+
+	// 分类与选择：CAT 1=Button 0=Hitbox；SEL 0=Pad Left 1=Pad Right 2=Free
+	var CAT:Int = 1;
+	var SEL:Int = 0;
+	var FOLDED:Bool = false;
+	var VIDLE:Int = 70;
+	var VPRESS:Int = 35;
+	var SCRMODE:Int = 0;
+	var SCRNAMES:Array<String> = ["WINDOW", "FULLSCREEN", "16:9"];
+	/** 显示顺序对应的 MobileData.screenMode（0=WINDOW 2=FULLSCREEN 1=16:9） */
+	var SCREEN_ORDER:Array<Int> = [0, 2, 1];
+	var SCRFULL:String = "SCREEN: WINDOW";
+	var SCROLDTXT:String = "SCREEN: WINDOW";
+	var SCROLDLEN:Int = 14;
+	var SCRANIM:Float = 1.0;
+
+	// 状态 tween（当前/起点/目标/进度）：FL 折叠度，DIR 方向键度，CATK 类别内容度，HH 内容高
+	var FL:Float = 1.0; var FLs:Float = 1.0; var FLt:Float = 1.0; var FLp:Float = 1.0;
+	var DIR:Float = 0.0; var DIRs:Float = 0.0; var DIRt:Float = 0.0; var DIRp:Float = 1.0;
+	var CATK:Float = 1.0; var CATKs:Float = 1.0; var CATKt:Float = 1.0; var CATKp:Float = 1.0;
+	var HH:Float = 340.0; var HHs:Float = 340.0; var HHt:Float = 340.0; var HHp:Float = 1.0;
+
+	// 面板素材与裁剪
+	var panelImg:FlxSprite;
+	var PANELNAME:String = "";
+	var PSRC:String = "open";
+	var CLIP:FlxRect;
+
+	// 元素
+	var foldIcon:FlxSprite;
+	var catL:FlxSprite; var catR:FlxSprite; var catTxt:FlxText;
+	var segOn:FlxSprite;
+	var segTxts:Array<FlxText> = [];
+	var segGroup:Array<FlxSprite> = [];
+	var segRelY:Array<Float> = [];
+	var segW:Float = 104.0;
+	var sizeTxt:FlxText;
+	var scrTxt:FlxText;
+	var actImg:Array<FlxSprite> = [];
+	var actTxt:Array<FlxText> = [];
+	var dirKeys:Array<FlxSprite> = [];
+	var btnRest:Array<FlxSprite> = [];
+	var btnRestBaseY:Array<Float> = [];
+	var hitGroup:Array<FlxSprite> = [];
+	var hitBaseY:Array<Float> = [];
+	var idleBtn:Array<FlxSprite> = [];
+	var pressBtn:Array<FlxSprite> = [];
+	var idleHit:Array<FlxSprite> = [];
+	var pressHit:Array<FlxSprite> = [];
+	var movers:Array<FlxSprite> = [];
+	var btnIds:Array<String> = [];
+	var btnSpr:Array<FlxSprite> = [];
+	var btnSx:Array<Float> = [];
+	var btnSy:Array<Float> = [];
 	var styleBg:FlxSprite;
 	var styleTxt:FlxText;
+
+	// 按钮编辑（沿用旧功能）
+	var sizedButton:TouchButton;
 	var selBorder:FlxSprite;
-	var idleTrack:FlxSprite;
-	var idleFill:FlxSprite;
-	var idleFillL:FlxSprite;
-	var idleFillR:FlxSprite;
-	var pressTrack:FlxSprite;
-	var pressFill:FlxSprite;
-	var pressFillL:FlxSprite;
-	var pressFillR:FlxSprite;
-	var idleLabel:FlxText;
-	var pressLabel:FlxText;
-	var idleMinus:FlxSprite;
-	var idlePlus:FlxSprite;
-	var idleVal:FlxText;
-	var pressMinus:FlxSprite;
-	var pressPlus:FlxSprite;
-	var pressVal:FlxText;
-	var nudgeL:FlxSprite;
-	var nudgeU:FlxSprite;
-	var nudgeD:FlxSprite;
-	var nudgeR:FlxSprite;
-
-	// ===== 新扁平 UI =====
-	var bgTint:FlxSprite;
-	var topBar:FlxSprite;
-	var titleA:FlxText;
-	var titleB:FlxText;
-	var backBg:FlxSprite;
-	var backText:FlxText;
-	var resetBg:FlxSprite;
-	var resetTxt:FlxText;
-	var saveBg:FlxSprite;
-	var saveTxt:FlxText;
-	var modeBtns:Array<FlxSprite> = [];
-	var modeTxts:Array<FlxText> = [];
-	var arrowL:FlxSprite;
-	var arrowR:FlxSprite;
-	var arrowLTxt:FlxSprite;
-	var arrowRTxt:FlxSprite;
-	var dots:Array<FlxSprite> = [];
-	var selHalo:FlxSprite;
-	var sizeBg:FlxSprite;
-	var sizeLabel:FlxText;
-	var minusBg:FlxSprite;
-	var plusBg:FlxSprite;
-	var minusTxt:FlxSprite;
-	var plusTxt:FlxSprite;
-	var screenBg:FlxSprite;
-	var screenLabel:FlxText;
-	var screenValue:FlxText;
-	var hint:FlxText;
-
-	// ===== 被面板遮挡时的半透明轮廓提示 =====
-	var leftObj:Array<FlxSprite>;
-	var rightObj:Array<FlxSprite>;
-	var leftBase:Map<Int, Float> = new Map();
-	var rightBase:Map<Int, Float> = new Map();
-
-	var ghostLayer:FlxTypedGroup<FlxSprite>;
-	var ghosts:Array<FlxSprite> = [];
-
-	// ===== 长按穿透 / 面板让开 =====
-	var holdTime:Float = 0;
-	var holdingUI:Bool = false;
-	var holdX:Float = 0;
-	var holdY:Float = 0;
-	var panelsTucked:Bool = false;
-	var topTucked:Bool = false;
-	var leftTucked:Bool = false;
-	var rightTucked:Bool = false;
-	var topYBase:Map<FlxSprite, Float> = new haxe.ds.ObjectMap<FlxSprite, Float>();
-
-	// ===== 拖动 =====
 	var dragOffsetX:Float = 0;
 	var dragOffsetY:Float = 0;
 	var buttonBinded:Bool = false;
 	var bindButton:TouchButton;
-	var sizedButton:TouchButton;
 
-	static inline var PANEL_WIDTH:Float = 620;
+	// 按压反馈
+	var pressId:String = "";
+	var psScale:Float = 1.0; var psCs:Float = 1.0; var psCt:Float = 1.0; var psCp:Float = 1.0;
+
+	// 拖动/滑条输入
+	var prevP:Bool = false;
+	var dragC:Bool = false;
+	var draggingPanel:Bool = false;
+	var dox:Float = 0; var doy:Float = 0;
+	var dsx:Float = 0; var dsy:Float = 0;
+	var slide:Int = -1;
+	/** 切到 Hitbox 前记住的 Button 预设索引，切回来时恢复 */
+	var lastButtonOption:Int = -1;
 
 	public function new()
 	{
@@ -178,9 +158,16 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		PlayState.qqqeb = true;
 
+		if (MODERN_UI)
+		{
+			panelX = (FlxG.width - 460) * 0.5;
+			panelY = (FlxG.height - 504) * 0.5;
+			OX = panelX + 60;
+			OY = panelY + 60;
+		}
+
 		// 注意：不要用 fillScreen（它会把画面放大、抹掉黑边，看起来很丑）。
 		// 画面保持原比例 + 左右黑边，需要出黑边的元素由 OpenFL 层单独绘制。
-
 		buildBackground();
 
 		FlxG.mouse.visible = !FlxG.onMobile;
@@ -189,11 +176,26 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		ui.bgColor.alpha = 0;
 		ui.alpha = 0;
 		FlxG.cameras.add(ui, false);
+		if (MODERN_UI)
+			FlxTween.tween(ui, {alpha: 1}, 0.3, {ease: FlxEase.circOut});
 
 		if (MODERN_UI) buildModernUI();
 		else buildLegacyUI();
 
 		changeOption(0);
+
+		if (MODERN_UI)
+		{
+			syncStateFromOptions();
+			FOLDED = false;
+			HH = HHs = HHt = targetH();
+			FL = FLs = FLt = 1.0;
+			DIR = DIRs = DIRt = (CAT == 1 && SEL == 2) ? 1.0 : 0.0;
+			CATK = CATKs = CATKt = (CAT == 1) ? 1.0 : 0.0;
+			FLp = DIRp = CATKp = HHp = 1.0;
+			refreshSizeLabel();
+			layoutAll();
+		}
 	}
 
 	// ---------------------------------------------------------------- 背景
@@ -201,499 +203,567 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	{
 		if (MODERN_UI)
 		{
+			// 第 5 轮预览：纯黑底（不带网格）
 			bgTint = new FlxSprite(0, 0).makeGraphic(FlxG.width, FlxG.height, C_BG);
 			add(bgTint);
-
-			bg = new FlxBackdrop(FlxGridOverlay.createGrid(64, 64, 128, 128, true, 0xFF2A3A52, 0xFF1A2231));
-			// 背景往右下角滚
-			bg.velocity.set(18, 18);
-		}
-		else
-		{
-			// 原动画：彩色随机网格（完整保留）
-			bg = new FlxBackdrop(FlxGridOverlay.createGrid(80, 80, 160, 160, true,
-				FlxColor.fromRGB(FlxG.random.int(0, 255), FlxG.random.int(0, 255), FlxG.random.int(0, 255)),
-				FlxColor.fromRGB(FlxG.random.int(0, 255), FlxG.random.int(0, 255), FlxG.random.int(0, 255))));
-			bg.velocity.set(40, 40);
+			return;
 		}
 
+		// 原动画：彩色随机网格（完整保留）
+		bg = new FlxBackdrop(FlxGridOverlay.createGrid(80, 80, 160, 160, true,
+			FlxColor.fromRGB(FlxG.random.int(0, 255), FlxG.random.int(0, 255), FlxG.random.int(0, 255)),
+			FlxColor.fromRGB(FlxG.random.int(0, 255), FlxG.random.int(0, 255), FlxG.random.int(0, 255))));
+		bg.velocity.set(40, 40);
 		bg.alpha = 0;
 		bg.antialiasing = Options.antialiasing;
-		FlxTween.tween(bg, {alpha: MODERN_UI ? 0.85 : 0.45}, 0.3, {
+		FlxTween.tween(bg, {alpha: 0.45}, 0.3, {
 			ease: FlxEase.quadOut,
 			onComplete: (twn:FlxTween) -> FlxTween.tween(ui, {alpha: 1}, 0.2, {ease: FlxEase.circOut})
 		});
 		add(bg);
 	}
 
-	// ---------------------------------------------------------------- 现代 UI
-	// ================================================================
-	// 悬浮窗式 UI：整块面板可以拖走，不再有"UI 挡住按钮"的问题
-	// ================================================================
-	function buildModernUI():Void
+	// ---------------------------------------------------------------- 现代 UI（第 5 轮）
+	/** 指数 ease-out：先极快后极慢 */
+	function eo(t:Float):Float
 	{
-		var font:String = Paths.font("uniform-ultra.ttf");
-		var PW:Int = 340;
-		var PH:Int = 300;
-		panelX = 24;
-		panelY = 24;
-
-		// 面板用网页 1:1 渲染的整图（含阴影），不做任何缩放
-		panelImg = new FlxSprite();
-		panelImg.loadGraphic(Paths.getPath('images/mobile/ui/panel_fold.png'));
-		panelImg.antialiasing = true;
-		panelImg.cameras = [ui];
-		add(panelImg);
-
-		panelBg = new FlxSprite();
-		panelBody = new FlxSprite();
-
-		// 标题（拖动区）
-		panelTitle = new FlxText(0, 0, PW - 20, "MOBILE CONTROLS", 13);
-		panelTitle.setFormat(font, 13, C_CYAN, FlxTextAlign.LEFT);
-		panelTitle.cameras = [ui];
-		add(panelTitle);
-
-		// 选项行
-		arrowL = stripSprite(FR_LEFT, 30);
-		arrowL.cameras = [ui]; add(arrowL);
-		arrowLTxt = new FlxSprite(); arrowLTxt.visible = false;
-
-		add(arrowLTxt);
-
-		itemText = new FlxText(0, 0, PW - 100, "", 17);
-		itemText.setFormat(font, 17, C_TEXT, FlxTextAlign.CENTER);
-		itemText.cameras = [ui]; add(itemText);
-
-		arrowR = stripSprite(FR_RIGHT, 30);
-		arrowR.cameras = [ui]; add(arrowR);
-
-		// 三段预设按钮（Button 类别下才有）
-		var modeNames:Array<String> = ["Pad Left", "Pad Right", "Free"];
-		for (mi in 0...3)
-		{
-			var mb = stripSprite(FR_PLAIN, 34);
-			add(mb);
-			modeBtns.push(mb);
-			var mt = new FlxText(0, 0, 76, "", 11);
-			mt.setFormat(font, 11, C_MUTED, FlxTextAlign.CENTER);
-			mt.cameras = [ui];
-			add(mt);
-			modeTxts.push(mt);
-			mt.text = modeNames[mi];
-		}
-		arrowRTxt = new FlxSprite(); arrowRTxt.visible = false;
-
-		add(arrowRTxt);
-
-		// 位置微调行
-		nudgeL = stripSprite(FR_ARROW_L, 34);
-		nudgeU = stripSprite(FR_ARROW_U, 34);
-		nudgeD = stripSprite(FR_ARROW_D, 34);
-		nudgeR = stripSprite(FR_ARROW_R, 34);
-
-		// SIZE 行
-		minusBg = stripSprite(FR_MINUS, 34);
-		minusBg.cameras = [ui]; add(minusBg);
-		minusTxt = new FlxSprite(); minusTxt.visible = false;
-
-		add(minusTxt);
-
-		sizeLabel = new FlxText(0, 0, 100, "100%", 14);
-		sizeLabel.setFormat(font, 14, C_TEXT, FlxTextAlign.CENTER);
-		sizeLabel.cameras = [ui]; add(sizeLabel);
-
-		plusBg = stripSprite(FR_PLUS, 34);
-		plusBg.cameras = [ui]; add(plusBg);
-		plusTxt = new FlxSprite(); plusTxt.visible = false;
-
-		add(plusTxt);
-
-		// SCREEN 行
-		screenBg = MobileUIStyle.roundRectSprite(PW - 40, 40, 10, C_BTN);
-		screenBg.cameras = [ui]; add(screenBg);
-		screenValue = new FlxText(0, 0, PW - 40, "SCREEN: WINDOW", 12);
-		screenValue.setFormat(font, 12, C_CYAN, FlxTextAlign.CENTER);
-		screenValue.cameras = [ui]; add(screenValue);
-
-		// 底部三个按钮
-		var bw:Int = 96;
-		saveBg = uiSprite('btn_save', bw, 38);
-		saveBg.cameras = [ui]; add(saveBg);
-		var svTxt:FlxText = new FlxText(0, 0, bw, "SAVE", 12);
-		svTxt.setFormat(font, 12, C_GREEN, FlxTextAlign.CENTER);
-		svTxt.cameras = [ui];
-		add(svTxt);
-		saveTxt = svTxt;
-
-		resetBg = uiSprite('btn_reset', bw, 38);
-		resetBg.cameras = [ui]; add(resetBg);
-		var rsTxt:FlxText = new FlxText(0, 0, bw, "RESET", 12);
-		rsTxt.setFormat(font, 12, C_AMBER, FlxTextAlign.CENTER);
-		rsTxt.cameras = [ui];
-		add(rsTxt);
-		resetTxt = rsTxt;
-
-		backBg = uiSprite('btn_exit', bw, 38);
-		backBg.cameras = [ui]; add(backBg);
-		backText = new FlxText(0, 0, bw, "EXIT", 12);
-		backText.setFormat(font, 12, C_PINK, FlxTextAlign.CENTER);
-		backText.cameras = [ui]; add(backText);
-
-		// Hitbox 样式切换（仅 Hitbox 模式显示）
-		styleBg = MobileUIStyle.roundRectSprite(300, 34, 9, C_BTN);
-		styleBg.cameras = [ui]; add(styleBg);
-		styleTxt = new FlxText(0, 0, PW - 40, "STYLE: WHITE", 12);
-		styleTxt.setFormat(font, 12, C_CYAN, FlxTextAlign.CENTER);
-		styleTxt.cameras = [ui]; add(styleTxt);
-
-		// 选中按钮的边框（不靠发光，直接画框）
-		selBorder = uiSprite('sel', 84, 84);
-		selBorder.visible = false;
-		selBorder.cameras = [ui];
-		add(selBorder);
-
-		// IDLE / PRESSED 滑条
-		idleTrack = uiSprite('track', 120, 8);
-		idleTrack.cameras = [ui]; add(idleTrack);
-		idleFillL = uiSprite('fill_l', 4, 8);
-		idleFill = uiSprite('fill_m', 112, 8);
-		idleFillR = uiSprite('fill_r', 4, 8);
-		idleFill.cameras = [ui]; add(idleFill);
-		pressTrack = uiSprite('track', 120, 8);
-		pressTrack.cameras = [ui]; add(pressTrack);
-		pressFillL = uiSprite('fillp_l', 4, 8);
-		pressFill = uiSprite('fillp_m', 112, 8);
-		pressFillR = uiSprite('fillp_r', 4, 8);
-		pressFill.cameras = [ui]; add(pressFill);
-
-		// 折叠按钮（标题右侧）
-		foldBtn = stripSprite(FR_PLAIN, 28);
-		foldBtn.cameras = [ui]; add(foldBtn);
-		foldTxt = uiSprite('ic_fold', 18, 18);
-
-		add(foldTxt);
-
-		// POSITION 折叠条
-		// POSITION 折叠区已废弃，改为仅记录不渲染
-		posHead = new FlxSprite();
-		posHeadTxt = new FlxText(0, 0, 10, "");
-		posTri = new FlxSprite();
-
-		// IDLE / PRESSED 透明度
-		idleLabel = new FlxText(0, 0, 110, "IDLE ALPHA", 9);
-		idleLabel.setFormat(font, 9, C_MUTED, FlxTextAlign.LEFT);
-		idleLabel.cameras = [ui]; add(idleLabel);
-
-		pressLabel = new FlxText(0, 0, 110, "PRESSED ALPHA", 9);
-		pressLabel.setFormat(font, 9, C_MUTED, FlxTextAlign.LEFT);
-		pressLabel.cameras = [ui]; add(pressLabel);
-
-		idleMinus = makeMini(); idlePlus = makeMini();
-		idleVal = makeMiniVal("0");
-		pressMinus = makeMini(); pressPlus = makeMini();
-		pressVal = makeMiniVal("10");
-
-		buildPanelList();
-		layoutPanel();
-		if (idleVal != null) idleVal.text = Std.string(Options.hitboxAlphaIdle);
-		if (pressVal != null) pressVal.text = Std.string(Options.hitboxAlphaPressed);
-
-		// 文字加粗 + 抗锯齿
-		for (o in panelItems)
-			if (Std.isOfType(o, FlxText)) Reflect.setProperty(o, "bold", true);
-
-		for (o in panelItems)
-			if (o != null) Reflect.setProperty(o, "antialiasing", true);
+		if (t >= 1.0) return 1.0;
+		return 1.0 - Math.pow(2, -10.0 * t);
 	}
 
-	/** 把文字垂直居中到某个容器里（用实际 height 算，换字体也不会偏） */
-	function centerTextIn(t:FlxText, container:FlxSprite, ?alignLeft:Bool = false):Void
+	function mkStrip(x:Float, y:Float, frame:Int, size:Float):FlxSprite
 	{
-		if (t == null || container == null) return;
-		t.y = container.y + (container.height - t.height) * 0.5;
-		if (!alignLeft)
-		{
-			t.x = container.x;
-			t.fieldWidth = container.width;
-		}
+		var s = new FlxSprite(x, y);
+		s.loadGraphic(Paths.getPath('images/mobile/ui/btn_strip.png'), true, 68, 68);
+		s.animation.frameIndex = frame;
+		s.antialiasing = true;
+		s.updateHitbox();
+		s.scale.set(size / 68, size / 68);
+		s.updateHitbox();
+		s.cameras = [ui];
+		add(s);
+		movers.push(s);
+		return s;
 	}
 
-	/** 按目标高度和位置调整九宫格（FlxTypedGroup 没有 x/y，必须逐个设）
-	 */
-	function layoutNine(height:Float, ox:Float = 0, oy:Float = 0):Void
+	function mkImg(name:String, x:Float, y:Float, w:Float, h:Float):FlxSprite
 	{
-		if (panelNine == null || panelNine.length < 9) return;
-
-		var PW:Float = 340;
-		var c:Float = 16;
-		var midW:Float = PW - c * 2;
-		var midH:Float = Math.max(1, height - c * 2);
-
-		var tl = panelNine.members[0], tr = panelNine.members[1];
-		var bl = panelNine.members[2], br = panelNine.members[3];
-		var et = panelNine.members[4], eb = panelNine.members[5];
-		var el = panelNine.members[6], er = panelNine.members[7];
-		var ec = panelNine.members[8];
-
-		for (i in 0...9) { var sp = panelNine.members[i]; if (sp != null) sp.origin.set(0, 0); }
-
-		tl.setPosition(ox, oy);
-		tr.setPosition(ox + PW - c, oy);
-		bl.setPosition(ox, oy + height - c);
-		br.setPosition(ox + PW - c, oy + height - c);
-
-		et.setPosition(ox + c, oy);
-		et.scale.x = midW / et.frameWidth;
-
-		eb.setPosition(ox + c, oy + height - c);
-		eb.scale.x = midW / eb.frameWidth;
-
-		el.setPosition(ox, oy + c);
-		el.scale.y = midH / el.frameHeight;
-
-		er.setPosition(ox + PW - c, oy + c);
-		er.scale.y = midH / er.frameHeight;
-
-		ec.setPosition(ox + c, oy + c);
-		ec.scale.set(midW / ec.frameWidth, midH / ec.frameHeight);
+		var s = new FlxSprite(x, y);
+		s.loadGraphic(Paths.getPath('images/mobile/ui/' + name + '.png'));
+		s.antialiasing = true;
+		s.updateHitbox();
+		s.scale.set(w / s.frameWidth, h / s.frameHeight);
+		s.updateHitbox();
+		s.cameras = [ui];
+		add(s);
+		movers.push(s);
+		return s;
 	}
 
-	/** 从精灵图取指定帧，显示尺寸统一 34×34（保证对齐） */
-	function stripSprite(frame:Int, size:Float = 34):FlxSprite
+	function mkTxt(str:String, x:Float, y:Float, w:Float, size:Int, color:Int, align:FlxTextAlign):FlxText
 	{
-		var sp = new FlxSprite();
-		sp.loadGraphic(Paths.getPath('images/mobile/ui/btn_strip.png'), true, 68, 68);
-		sp.animation.frameIndex = frame;
-		sp.antialiasing = true;
-		sp.origin.set(0, 0);
-		sp.updateHitbox();
-		sp.scale.set(0.5, 0.5);
-		sp.updateHitbox();
-		sp.cameras = [ui];
-		return sp;
-	}
-
-	/** 从预渲染 PNG 加载 UI 元素；尺寸参数仅用于断言，实际按 1:1 原始像素显示 */
-	function uiSprite(name:String, ?w:Float = 0, ?h:Float = 0):FlxSprite
-	{
-		var sp = new FlxSprite();
-		sp.loadGraphic(Paths.getPath('images/mobile/ui/' + name + '.png'));
-		sp.antialiasing = true;
-		sp.origin.set(0, 0);
-		sp.updateHitbox();
-		sp.scale.set(0.5, 0.5);   // 素材 2x，显示为逻辑尺寸
-		sp.updateHitbox();
-		sp.cameras = [ui];
-		return sp;
-	}
-
-	function makeMini():FlxSprite
-	{
-		var b = MobileUIStyle.roundRectSprite(22, 22, 6, C_BTN);
-		b.cameras = [ui];
-		add(b);
-		return b;
-	}
-
-	function makeMiniVal(txt:String):FlxText
-	{
-		var t = new FlxText(0, 0, 34, txt, 10);
-		t.setFormat(Paths.font("uniform-ultra.ttf"), 10, C_TEXT, FlxTextAlign.CENTER);
+		var t = new FlxText(x, 0, w, str, size);
+		t.setFormat(Paths.font("uniform-ultra.ttf"), size, color, align);
+		t.antialiasing = true;
+		t.y = y;
 		t.cameras = [ui];
 		add(t);
+		movers.push(t);
 		return t;
 	}
 
-	function makeBtn(ch:String):FlxSprite
+	function mkLine(x:Float, y:Float):FlxSprite
 	{
-		var b = MobileUIStyle.roundRectSprite(34, 34, 9, C_BTN);
-		b.cameras = [ui]; add(b);
-		return b;
+		var s = new FlxSprite(x, y).makeGraphic(1, 34, C_LINE);
+		s.cameras = [ui];
+		add(s);
+		movers.push(s);
+		return s;
 	}
 
-	/** 面板里所有元素，移动面板时一起动 */
-	function buildPanelList():Void
+	function regBtn(id:String, sp:FlxSprite):Void
 	{
-		panelItems = [panelTitle, foldBtn, foldTxt, styleBg, styleTxt, arrowL, arrowLTxt, itemText, arrowR, arrowRTxt,
-			nudgeL, nudgeU, nudgeD, nudgeR,
-			minusBg, minusTxt, sizeLabel, plusBg, plusTxt,
-			idleTrack, idleFillL, idleFill, idleFillR, pressTrack, pressFillL, pressFill, pressFillR,
-			idleTrack, idleFillL, idleFill, idleFillR, pressTrack, pressFillL, pressFill, pressFillR,
-			idleLabel, pressLabel, idleMinus, idlePlus, idleVal, pressMinus, pressPlus, pressVal,
-			screenBg, screenValue, saveBg, saveTxt, resetBg, resetTxt, backBg, backText];
+		btnIds.push(id); btnSpr.push(sp);
+		btnSx.push(sp.scale.x); btnSy.push(sp.scale.y);
 	}
 
-	/** 按 panelX/panelY 摆放所有元素 */
-	function layoutPanel():Void
+	function scaleBtn(id:String, k:Float):Void
 	{
-		// ===== 坐标系 =====
-		// 素材 2x，scale 0.5 → 460x460（展开）/ 460x266（折叠）
-		// 阴影边距 30 逻辑像素，内容区从 (30,30) 开始，宽 340
-		var PX:Float = panelX;
-		var PY:Float = panelY;
-		var OX:Float = PX + 60;   // 内容区左上（素材里 panel 在 left:60, scale0.5 后仍是 60）
-		var OY:Float = PY + 60;
-		var PW:Float = 340;
-
-		var hbMode:Bool = (options[curOption] == 'Hitbox');
-		var texName:String = panelCollapsed ? 'panel_fold' : 'panel_open';
-		if (panelTexName != texName)
+		for (i in 0...btnIds.length)
 		{
-			panelTexName = texName;
-			panelImg.loadGraphic(Paths.getPath('images/mobile/ui/' + texName + '.png'));
-			panelImg.antialiasing = true;
-			panelImg.origin.set(0, 0);
-			panelImg.scale.set(0.5, 0.5);
-			panelImg.updateHitbox();
+			if (btnIds[i] == id)
+				btnSpr[i].scale.set(btnSx[i] * k, btnSy[i] * k);
 		}
-		panelImg.setPosition(PX, PY);
+	}
 
-		// 标题栏
-		panelTitle.x = OX + 16;
-		panelTitle.y = OY + (44 - panelTitle.height) * 0.5;
-		foldBtn.animation.frameIndex = panelCollapsed ? FR_FOLD_UP : FR_FOLD_DOWN;
-		foldBtn.scale.set((24 / 34) * 0.5, (24 / 34) * 0.5);
-		foldBtn.updateHitbox();
-		foldBtn.setPosition(OX + 296, OY + 10);
-		foldTxt.setPosition(foldBtn.x + 5, foldBtn.y + 5);
-		foldTxt.loadGraphic(Paths.getPath('images/mobile/ui/' + (panelCollapsed ? 'ic_foldc' : 'ic_fold') + '.png'));
-		foldTxt.origin.set(0, 0);
-		foldTxt.scale.set(18 / foldTxt.frameWidth, 18 / foldTxt.frameHeight);
-
-		var showBody:Bool = !panelCollapsed;
-
-		// 需要在折叠时隐藏的元素全集（展开时全部可见）
-		var body:Array<Dynamic> = [
-			nudgeL, nudgeU, nudgeD, nudgeR, minusBg, sizeLabel, plusBg,
-			idleTrack, idleFillL, idleFill, idleFillR, idleLabel, idleVal,
-			pressTrack, pressFillL, pressFill, pressFillR, pressLabel, pressVal,
-			screenBg, screenValue, styleBg, styleTxt
-		];
-
-		// 已废弃的 POSITION 折叠控件永久隐藏
-
-
-		// 类别行 y=52：‹  类别名  ›
-		arrowL.visible = true;
-		arrowR.visible = true;
-		itemText.visible = true;
-		arrowL.setPosition(OX + 14, OY + 52);
-		arrowR.setPosition(OX + 292, OY + 52);
-		itemText.x = OX + 48;
-		itemText.fieldWidth = 244;
-		itemText.y = arrowL.y + (34 - itemText.height) * 0.5;
-		itemText.text = (options[curOption] == 'Hitbox') ? 'Hitbox' : 'Button';
-
-		// 三段预设 y=94（仅 Button 类别显示）
-		var isButtonCat:Bool = (options[curOption] != 'Hitbox');
-		var colW:Float = 312 / 3;   // 104
-		for (mi in 0...3)
+	function setGroup(arr:Array<FlxSprite>, a:Float):Void
+	{
+		var v:Bool = a > 0.001;
+		for (i in 0...arr.length)
 		{
-			modeBtns[mi].scale.set((colW - 2) / 34 * 0.5, 0.5);
-			modeBtns[mi].updateHitbox();
-			modeBtns[mi].setPosition(OX + 14 + mi * colW, OY + 94);
-			modeTxts[mi].x = modeBtns[mi].x;
-			modeTxts[mi].fieldWidth = modeBtns[mi].width;
-			modeTxts[mi].y = modeBtns[mi].y + (34 - modeTxts[mi].height) * 0.5;
-			var active:Bool = (mi == padModeIndex());
-			modeBtns[mi].alpha = active ? 1.0 : 0.55;
-			modeTxts[mi].color = active ? C_CYAN : C_MUTED;
-			modeBtns[mi].visible = isButtonCat;
-			modeTxts[mi].visible = isButtonCat;
+			arr[i].visible = v;
+			arr[i].alpha = a;
 		}
+	}
 
-		if (!showBody)
+	/** 更新一条滑条（6 元素：label/track/l/m/r/value）的位置与填充 */
+	function updSlider(own:Array<FlxSprite>, y:Float, val:Float):Void
+	{
+		if (own.length < 6) return;
+		var x:Float = own[1].x;
+		var w:Float = 120 * val / 100;
+		if (w < 10) w = 10;
+		own[0].y = y;
+		own[1].y = y;
+		own[2].y = y;
+		own[3].x = x + 4; own[3].y = y;
+		own[3].setGraphicSize(Std.int(w - 8), 8);
+		own[3].updateHitbox();
+		own[4].x = x + w - 4; own[4].y = y;
+		own[5].y = y;
+		var vt:FlxText = cast own[5];
+		vt.text = Std.string(Std.int(val));
+	}
+
+	function makeSlider(x:Float, y:Float, val:Float, pre:String, name:String, own:Array<FlxSprite>):Void
+	{
+		var lab:FlxText = mkTxt(name, x - 116, y, 104, 9, 0xFF9FB3C8, FlxTextAlign.LEFT);
+		var trk:FlxSprite = mkImg("track", x, y, 120, 8);
+		var l:FlxSprite = mkImg(pre + "_l", x, y, 4, 8);
+		var m:FlxSprite = mkImg(pre + "_m", x + 4, y, 8, 8);
+		var r:FlxSprite = mkImg(pre + "_r", x + 4, y, 4, 8);
+		var v:FlxText = mkTxt("", x + 126, y, 26, 10, 0xFFC9D6E4, FlxTextAlign.RIGHT);
+		own.push(lab); own.push(trk); own.push(l); own.push(m); own.push(r); own.push(v);
+		updSlider(own, y, val);
+	}
+
+	/** Button / Hitbox 各自一套滑条，随 FL、CATK 淡入淡出并定位 */
+	function setVals():Void
+	{
+		var drop:Float = 44.0 * (1.0 - DIR);
+		var ab:Float = FL * CATK;
+		updSlider(idleBtn, OY + 220 - drop, VIDLE);
+		updSlider(pressBtn, OY + 248 - drop, VPRESS);
+		setGroup(idleBtn, ab);
+		setGroup(pressBtn, ab);
+
+		var ah:Float = FL * (1.0 - CATK);
+		updSlider(idleHit, OY + 94, VIDLE);
+		updSlider(pressHit, OY + 122, VPRESS);
+		setGroup(idleHit, ah);
+		setGroup(pressHit, ah);
+	}
+
+	/** SCREEN 文本的逐字符切换动画（SCRANIM 0..1，0.3s） */
+	function setScrText():Void
+	{
+		if (scrTxt == null) return;
+		if (SCRANIM >= 1.0)
 		{
-			for (o in body) if (o != null) o.visible = false;
-			for (o in [saveBg, saveTxt, resetBg, resetTxt, backBg, backText]) if (o != null) o.visible = true;
-			// 折叠态也显示预设三段（仅 Button 类别）；三按钮下移到 y=136
-			var isBtnCat:Bool = (options[curOption] != 'Hitbox');
-			for (mi in 0...3) { modeBtns[mi].visible = isBtnCat; modeTxts[mi].visible = isBtnCat; }
-			var yBtn:Float = isBtnCat ? OY + 136 : OY + 94;
-			saveBg.setPosition(OX + 18, yBtn);
-			centerTextIn(saveTxt, saveBg);
-			resetBg.setPosition(OX + 122, yBtn);
-			centerTextIn(resetTxt, resetBg);
-			backBg.setPosition(OX + 226, yBtn);
-			centerTextIn(backText, backBg);
+			scrTxt.text = SCRFULL;
 			return;
 		}
-
-		for (o in body) if (o != null) o.visible = true;
-		// 预设可见性由上面的 isButtonCat 决定
-
-		var isHbMode:Bool = (options[curOption] == 'Hitbox');
-
-		// 方向键 y=136（下移，避免和 y=94 的预设重叠）
-		var nudgeX:Float = OX + 90;
-		nudgeL.setPosition(nudgeX, OY + 136);
-		nudgeD.setPosition(nudgeX + 42, OY + 136);
-		nudgeU.setPosition(nudgeX + 84, OY + 136);
-		nudgeR.setPosition(nudgeX + 126, OY + 136);
-
-		// 碰撞箱模式：位置/大小/屏幕都无意义，只留透明度与样式
-		if (isHbMode)
+		if (SCRANIM < 0.45)
 		{
-			nudgeL.visible = nudgeU.visible = nudgeD.visible = nudgeR.visible = false;
-			minusBg.visible = sizeLabel.visible = plusBg.visible = false;
-			screenBg.visible = screenValue.visible = false;
+			var k:Float = SCRANIM / 0.45;
+			var n:Int = Std.int(SCROLDLEN * (1.0 - k));
+			if (n < 0) n = 0;
+			scrTxt.text = SCROLDTXT.substr(0, n);
+		}
+		else
+		{
+			var k2:Float = (SCRANIM - 0.45) / 0.55;
+			var n2:Int = Std.int(SCRFULL.length * k2);
+			if (n2 < 0) n2 = 0;
+			scrTxt.text = SCRFULL.substr(0, n2);
+		}
+	}
+
+	/** 当前状态的内容高：Button 展开 Free 384 / 非Free 340；Hitbox 252；折叠 190/144 */
+	function targetH():Float
+	{
+		if (FOLDED) return CAT == 1 ? 190.0 : 144.0;
+		if (CAT == 0) return 252.0;
+		if (SEL == 2) return 384.0;
+		return 340.0;
+	}
+
+	/** 与 options[curOption] 同步 CAT/SEL */
+	function syncStateFromOptions():Void
+	{
+		CAT = (options[curOption] == 'Hitbox') ? 0 : 1;
+		if (CAT == 1) SEL = padModeIndex();
+	}
+
+	/** 状态变化：从当前值出发重新向目标推进，不跳变 */
+	function syncAnim():Void
+	{
+		var tf:Float = FOLDED ? 0.0 : 1.0;
+		if (FLt != tf) { FLs = FL; FLt = tf; FLp = 0.0; }
+
+		var td:Float = (CAT == 1 && !FOLDED && SEL == 2) ? 1.0 : 0.0;
+		if (DIRt != td) { DIRs = DIR; DIRt = td; DIRp = 0.0; }
+
+		var tc:Float = (CAT == 1) ? 1.0 : 0.0;
+		if (CATKt != tc) { CATKs = CATK; CATKt = tc; CATKp = 0.0; }
+
+		var th:Float = targetH();
+		if (HHt != th)
+		{
+			HHs = HH; HHt = th; HHp = 0.0;
+			PSRC = PANELNAME;
+		}
+	}
+
+	/** 拖动面板：所有元素一起平移 */
+	function shiftAll(dx:Float, dy:Float):Void
+	{
+		for (i in 0...movers.length)
+		{
+			movers[i].x += dx;
+			movers[i].y += dy;
+		}
+	}
+
+	function hitSlider(mx:Float, my:Float):Int
+	{
+		if (FL < 0.5) return -1;
+		if (mx < OX + 130 || mx > OX + 250) return -1;
+		var y1:Float = 94.0; var y2:Float = 122.0;
+		if (CAT == 1)
+		{
+			var drop:Float = 44.0 * (1.0 - DIR);
+			y1 = 220.0 - drop; y2 = 248.0 - drop;
+		}
+		if (my >= OY + y1 - 8 && my <= OY + y1 + 16) return 1;
+		if (my >= OY + y2 - 8 && my <= OY + y2 + 16) return 2;
+		return -1;
+	}
+
+	/** 返回按下的控件 id（press 动画用），坐标逻辑与预览脚本一致 */
+	function hitBtn(mx:Float, my:Float):String
+	{
+		if (mx >= OX + 290 && mx <= OX + 326 && my >= OY + 6 && my <= OY + 42) return "fold";
+		if (mx >= OX + 8 && mx <= OX + 50 && my >= OY + 46 && my <= OY + 88) return "catL";
+		if (mx >= OX + 286 && mx <= OX + 328 && my >= OY + 46 && my <= OY + 88) return "catR";
+
+		var drop:Float = 44.0 * (1.0 - DIR);
+		var expY:Float = 330.0 - drop;
+		var foldY:Float = 136.0;
+		if (CAT == 0) { expY = 198.0; foldY = 90.0; }
+		var ay:Float = OY + foldY + (expY - foldY) * FL;
+		for (i in 0...3)
+		{
+			var bx:Float = OX + 18 + i * 104;
+			if (mx >= bx && mx <= bx + 96 && my >= ay && my <= ay + 38)
+			{
+				if (i == 0) return "save";
+				if (i == 1) return "reset";
+				return "exit";
+			}
 		}
 
-		// SIZE y=136
-		minusBg.setPosition(OX + 14, OY + 178);
-		sizeLabel.x = OX + 48;
-		sizeLabel.fieldWidth = 244;
-		sizeLabel.y = minusBg.y + (34 - sizeLabel.height) * 0.5;
-		plusBg.setPosition(OX + 292, OY + 178);
-
-		// 滑条：Button 类别 220/248；Hitbox 类别 94/122（更紧凑）
-		var slX:Float = OX + 130;
-		var slY1:Float = hbMode ? OY + 94 : OY + 220;
-		var slY2:Float = hbMode ? OY + 122 : OY + 248;
-		idleTrack.setPosition(slX, slY1);
-		idleFillL.setPosition(slX, slY1);
-		idleFillR.setPosition(slX + 116, slY1);
-		idleLabel.x = OX + 14;
-		idleLabel.y = slY1 + (8 - idleLabel.height) * 0.5;
-		idleVal.x = OX + 256;
-		idleVal.y = slY1 + (8 - idleVal.height) * 0.5;
-
-		pressTrack.setPosition(slX, slY2);
-		pressFillL.setPosition(slX, slY2);
-		pressFillR.setPosition(slX + 116, slY2);
-		pressLabel.x = OX + 14;
-		pressLabel.y = slY2 + (8 - pressLabel.height) * 0.5;
-		pressVal.x = OX + 256;
-		pressVal.y = slY2 + (8 - pressVal.height) * 0.5;
-
-		// SCREEN y=240
-		screenBg.setPosition(OX + 14, OY + 282);
-		screenValue.x = screenBg.x;
-		screenValue.fieldWidth = screenBg.width;
-		screenValue.y = screenBg.y + (screenBg.height - screenValue.height) * 0.5;
-
-		// STYLE（Hitbox 模式）
-		var isHb:Bool = (options[curOption] == 'Hitbox');
-		styleBg.visible = styleTxt.visible = isHb;
-		if (isHb)
+		if (FL < 0.5) return "";
+		if (CAT == 1)
 		{
-			styleBg.setPosition(OX + 14, OY + 150);
-			styleTxt.x = styleBg.x;
-			styleTxt.fieldWidth = styleBg.width;
-			styleTxt.y = styleBg.y + (styleBg.height - styleTxt.height) * 0.5;
+			for (i in 0...3)
+			{
+				var sx2:Float = OX + 14 + i * segW;
+				if (mx >= sx2 && mx <= sx2 + segW && my >= OY + 94 && my <= OY + 128)
+				{
+					if (i == 0) return "seg0";
+					if (i == 1) return "seg1";
+					return "seg2";
+				}
+			}
+			if (DIR > 0.5)
+			{
+				for (i in 0...4)
+				{
+					var dx2:Float = OX + 90 + i * 42;
+					if (mx >= dx2 && mx <= dx2 + 34 && my >= OY + 136 && my <= OY + 170)
+					{
+						if (i == 0) return "dir0";
+						if (i == 1) return "dir1";
+						if (i == 2) return "dir2";
+						return "dir3";
+					}
+				}
+			}
+			if (mx >= OX + 14 && mx <= OX + 48 && my >= OY + 178 - drop && my <= OY + 212 - drop) return "sizeM";
+			if (mx >= OX + 292 && mx <= OX + 326 && my >= OY + 178 - drop && my <= OY + 212 - drop) return "sizeP";
+			if (mx >= OX + 14 && mx <= OX + 326 && my >= OY + 282 - drop && my <= OY + 316 - drop) return "screen";
+		}
+		return "";
+	}
+
+	function buildModernUI():Void
+	{
+		VIDLE = Options.hitboxAlphaIdle;
+		VPRESS = Options.hitboxAlphaPressed;
+		SCRMODE = SCREEN_ORDER.indexOf(MobileData.screenMode);
+		if (SCRMODE < 0) SCRMODE = 0;
+		SCRFULL = "SCREEN: " + SCRNAMES[SCRMODE];
+		SCROLDTXT = SCRFULL;
+		SCROLDLEN = SCRFULL.length;
+
+		// 面板（2x 素材，scale 0.5；顶边固定，底部 clipRect 裁剪）
+		panelImg = new FlxSprite(panelX, panelY);
+		panelImg.loadGraphic(Paths.getPath('images/mobile/ui/panel_open.png'));
+		panelImg.antialiasing = true;
+		panelImg.cameras = [ui];
+		add(panelImg);
+		movers.push(panelImg);
+		PANELNAME = "open";
+		CLIP = new FlxRect(0, 0, 920.0, 1008.0);
+
+		mkTxt("MOBILE CONTROLS", OX + 16, OY + 14, 240, 13, C_CYAN, FlxTextAlign.LEFT);
+		foldIcon = mkStrip(OX + 296, OY + 10, 5, 24);
+		regBtn("fold", foldIcon);
+
+		catL = mkStrip(OX + 14, OY + 52, 1, 30);
+		regBtn("catL", catL);
+		catTxt = mkTxt("Button", OX + 48, OY + 58, 244, 17, C_TEXT, FlxTextAlign.CENTER);
+		catR = mkStrip(OX + 292, OY + 52, 2, 30);
+		regBtn("catR", catR);
+
+		// 三段预设（创建顺序：bar → 分隔线 → 选中底 → 文字，保证线在选中底下面）
+		var names:Array<String> = ["Pad Left", "Pad Right", "Free"];
+		var segBar:FlxSprite = mkImg("bar", OX + 14, OY + 94, 312, 34);
+		segGroup.push(segBar); segRelY.push(0.0);
+		var ln1:FlxSprite = mkLine(OX + 14 + 104, OY + 94);
+		segGroup.push(ln1); segRelY.push(0.0);
+		var ln2:FlxSprite = mkLine(OX + 14 + 208, OY + 94);
+		segGroup.push(ln2); segRelY.push(0.0);
+		segOn = mkImg("seg_on", OX + 14, OY + 94, 104, 34);
+		segGroup.push(segOn); segRelY.push(0.0);
+		for (i in 0...3)
+		{
+			var sx:Float = OX + 14 + i * segW;
+			var tt:FlxText = mkTxt(names[i], sx, OY + 103, segW, 11, (i == 0) ? C_CYAN : 0xFF8CA3BA, FlxTextAlign.CENTER);
+			segGroup.push(tt); segRelY.push(9.0);
+			segTxts.push(tt);
+			regBtn("seg" + i, tt);
 		}
 
-		// 三按钮 y=288，x=18/122/226
-		var yAct:Float = hbMode ? OY + 200 : OY + 330;
-		saveBg.setPosition(OX + 18, yAct);
-		centerTextIn(saveTxt, saveBg);
-		resetBg.setPosition(OX + 122, yAct);
-		centerTextIn(resetTxt, resetBg);
-		backBg.setPosition(OX + 226, yAct);
-		centerTextIn(backText, backBg);
+		// 方向键（仅 Free 且展开时显示）
+		var nx:Float = OX + 90;
+		dirKeys.push(mkStrip(nx, OY + 136, 9, 34));
+		dirKeys.push(mkStrip(nx + 42, OY + 136, 8, 34));
+		dirKeys.push(mkStrip(nx + 84, OY + 136, 7, 34));
+		dirKeys.push(mkStrip(nx + 126, OY + 136, 10, 34));
+		for (i in 0...4) regBtn("dir" + i, dirKeys[i]);
 
-		refreshSliders();
+		// SIZE
+		var sm:FlxSprite = mkStrip(OX + 14, OY + 178, 3, 34);
+		btnRest.push(sm); btnRestBaseY.push(178.0); regBtn("sizeM", sm);
+		sizeTxt = mkTxt("100%", OX + 48, OY + 184, 244, 14, C_TEXT, FlxTextAlign.CENTER);
+		btnRest.push(sizeTxt); btnRestBaseY.push(184.0);
+		var sp:FlxSprite = mkStrip(OX + 292, OY + 178, 4, 34);
+		btnRest.push(sp); btnRestBaseY.push(178.0); regBtn("sizeP", sp);
+
+		// 滑条（Button 与 Hitbox 各一套）
+		makeSlider(OX + 130, OY + 220, VIDLE, "fill", "IDLE ALPHA", idleBtn);
+		makeSlider(OX + 130, OY + 248, VPRESS, "fillp", "PRESSED ALPHA", pressBtn);
+		makeSlider(OX + 130, OY + 94, VIDLE, "fill", "IDLE ALPHA", idleHit);
+		makeSlider(OX + 130, OY + 122, VPRESS, "fillp", "PRESSED ALPHA", pressHit);
+
+		// SCREEN 条
+		var scb:FlxSprite = mkImg("bar", OX + 14, OY + 282, 312, 34);
+		btnRest.push(scb); btnRestBaseY.push(282.0);
+		scrTxt = mkTxt(SCRFULL, OX + 14, OY + 292, 312, 12, C_CYAN, FlxTextAlign.CENTER);
+		btnRest.push(scrTxt); btnRestBaseY.push(292.0);
+		regBtn("screen", scrTxt);
+
+		// STYLE 条（Hitbox 类别）
+		styleBg = mkImg("bar", OX + 14, OY + 156, 312, 34);
+		hitGroup.push(styleBg); hitBaseY.push(156.0);
+		styleTxt = mkTxt("STYLE: WHITE", OX + 14, OY + 166, 312, 12, C_CYAN, FlxTextAlign.CENTER);
+		hitGroup.push(styleTxt); hitBaseY.push(166.0);
+
+		// 动作按钮
+		var an:Array<String> = ["SAVE", "RESET", "EXIT"];
+		var ai:Array<String> = ["btn_save", "btn_reset", "btn_exit"];
+		var ac:Array<Int> = [C_GREEN, C_AMBER, C_PINK];
+		var aid:Array<String> = ["save", "reset", "exit"];
+		for (i in 0...3)
+		{
+			var bx:Float = OX + 18 + i * 104;
+			var abit:FlxSprite = mkImg(ai[i], bx, OY + 330, 96, 38);
+			var atxt:FlxText = mkTxt(an[i], bx, OY + 341, 96, 12, ac[i], FlxTextAlign.CENTER);
+			actImg.push(abit);
+			actTxt.push(atxt);
+			regBtn(aid[i], abit);
+			regBtn(aid[i], atxt);
+		}
+
+		// 选中按钮边框（沿用旧编辑功能；不随面板拖动，不加入 movers）
+		selBorder = new FlxSprite();
+		selBorder.loadGraphic(Paths.getPath('images/mobile/ui/sel.png'));
+		selBorder.antialiasing = true;
+		selBorder.visible = false;
+		selBorder.cameras = [ui];
+		add(selBorder);
+	}
+
+	/** 每帧布局（与预览脚本 layoutAll 一致）+ 面板素材/裁剪 */
+	function layoutAll():Void
+	{
+		syncStateFromOptions();
+
+		var want:String = "open";
+		if (FOLDED) want = "fold";
+		else if (CAT == 0) want = "hitbox";
+		var needH:Float = (HH + 120.0) * 2.0;
+		var wh:Float = 1008.0;
+		if (want == "hitbox") wh = 744.0;
+		else if (want == "fold") wh = 620.0;
+		var useName:String = want;
+		if (needH > wh) useName = PSRC;
+		if (useName != PANELNAME)
+		{
+			panelImg.loadGraphic(Paths.getPath('images/mobile/ui/panel_' + useName + '.png'));
+			PANELNAME = useName;
+		}
+		panelImg.origin.set(0, 0);
+		panelImg.offset.set(0, 0);
+		panelImg.scale.set(0.5, 0.5);
+		panelImg.x = panelX;
+		panelImg.y = panelY;
+
+		var mh:Float = 1008.0;
+		if (PANELNAME == "hitbox") mh = 744.0;
+		else if (PANELNAME == "fold") mh = 620.0;
+		if (needH >= mh)
+			panelImg.clipRect = null;
+		else
+		{
+			CLIP.height = needH;
+			panelImg.clipRect = CLIP;
+		}
+
+		var actB:Float = FL * CATK;
+		var actH:Float = FL * (1.0 - CATK);
+		var aDir:Float = actB * DIR;
+		setGroup(dirKeys, aDir);
+		setGroup(btnRest, actB);
+		setGroup(hitGroup, actH);
+		setGroup(segGroup, CATK);
+
+		var drop:Float = 44.0 * (1.0 - DIR);
+		for (i in 0...btnRest.length) btnRest[i].y = OY + btnRestBaseY[i] - drop;
+		for (i in 0...hitGroup.length) hitGroup[i].y = OY + hitBaseY[i];
+		for (i in 0...segGroup.length) segGroup[i].y = OY + 94 + segRelY[i];
+
+		catTxt.text = (CAT == 1) ? "Button" : "Hitbox";
+
+		segOn.x = OX + 14 + SEL * segW;
+		for (i in 0...3) segTxts[i].color = (i == SEL) ? C_CYAN : 0xFF8CA3BA;
+
+		var expY:Float = 330.0 - drop;
+		var foldY:Float = 136.0;
+		if (CAT == 0) { expY = 198.0; foldY = 90.0; }
+
+		foldIcon.animation.frameIndex = (FL < 0.5) ? 6 : 5;
+
+		var actY:Float = OY + foldY + (expY - foldY) * FL;
+		for (i in 0...3)
+		{
+			var aim:FlxSprite = actImg[i];
+			var atx:FlxText = actTxt[i];
+			if (aim != null)
+			{
+				aim.y = actY;
+				atx.y = actY + 11.0;
+			}
+		}
+
+		styleTxt.text = "STYLE: " + Options.hitboxType.toUpperCase();
+
+		setVals();
+		refreshSizeLabel();
+	}
+
+	/** 类别左右切换：Button ↔ Hitbox（记住上次 Button 预设） */
+	function switchCategory():Void
+	{
+		if (options[curOption] == 'Hitbox')
+		{
+			var idx:Int = lastButtonOption;
+			if (idx < 0 || idx >= options.length || options[idx] == 'Hitbox')
+				idx = options.indexOf('Pad-Left');
+			if (idx >= 0) curOption = idx;
+		}
+		else
+		{
+			lastButtonOption = curOption;
+			var hi:Int = options.indexOf('Hitbox');
+			if (hi >= 0) curOption = hi;
+		}
+		changeControls();
+		updatePosText();
+		syncStateFromOptions();
+		syncAnim();
+		FlxG.sound.play(Paths.sound('menu/scroll'));
+	}
+
+	/** 预设点击（折叠态也可点） */
+	function selectPreset(i:Int):Void
+	{
+		var want:Array<String> = ['Pad-Left', 'Pad-Right', 'Pad-Custom'];
+		var idx:Int = options.indexOf(want[i]);
+		if (idx < 0) return;
+		if (idx != curOption)
+		{
+			curOption = idx;
+			lastButtonOption = idx;
+			changeControls();
+			updatePosText();
+			FlxG.sound.play(Paths.sound('menu/scroll'));
+		}
+		SEL = i;
+		syncAnim();
+	}
+
+	/** Hitbox STYLE 条：切换 hitboxType */
+	function cycleHitboxStyle():Void
+	{
+		var types:Array<String> = ['white', 'gradient', 'noGradient', 'hidden'];
+		var i:Int = types.indexOf(Options.hitboxType);
+		Options.hitboxType = types[(i + 1) % types.length];
+		changeControls();
+		FlxG.sound.play(Paths.sound('menu/scroll'));
+	}
+
+	/** RESET：大小 100% / IDLE 70 / PRESSED 35 / Pad Left / SCREEN WINDOW（保留当前类别） */
+	function doReset():Void
+	{
+		FlxG.sound.play(Paths.sound('menu/cancel'));
+		Options.hitboxAlphaIdle = 70;
+		Options.hitboxAlphaPressed = 35;
+		VIDLE = 70;
+		VPRESS = 35;
+		MobileData.screenMode = 0;
+		SCRMODE = 0;
+		SCRFULL = "SCREEN: WINDOW";
+		SCROLDTXT = SCRFULL;
+		SCROLDLEN = SCRFULL.length;
+		SCRANIM = 1.0;
+		MobileData.save.data.buttons = null;
+		MobileData.save.flush();
+
+		if (options[curOption] != 'Hitbox')
+		{
+			var idx:Int = options.indexOf('Pad-Left');
+			if (idx >= 0) curOption = idx;
+			lastButtonOption = curOption;
+		}
+		SEL = 0;
+		changeControls();
+		updatePosText();
+		applyCurrentAlpha();
+		syncStateFromOptions();
+		syncAnim();
 	}
 
 	function buildLegacyUI():Void
@@ -771,161 +841,255 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 	function updateModern(elapsed:Float):Void
 	{
-		var tapped:Bool = TouchUtil.justPressed;
-
-		// --- 拖动悬浮窗（按住标题栏）---
-		if (tapped && overlapsUI(panelTitle) && !overlapsUI(foldBtn))
+		// 输入坐标（触摸坐标 = 屏幕/逻辑坐标，与 ui 相机一致）
+		var mx:Float = -10000.0;
+		var my:Float = -10000.0;
+		var tp = TouchUtil.touch;
+		if (tp != null)
 		{
-			panelDragging = true;
-			var tp = TouchUtil.touch;
-			if (tp != null)
-			{
-				var p = tp.getScreenPosition();
-				panelGrabX = p.x - panelX;
-				panelGrabY = p.y - panelY;
-				p.put();
-			}
+			var p = tp.getScreenPosition();
+			mx = p.x;
+			my = p.y;
+			p.put();
 		}
 
-		if (panelDragging && TouchUtil.pressed)
+		var pressed:Bool = TouchUtil.pressed;
+		var justReleased:Bool = TouchUtil.justReleased;
+
+		// --- 推进 tween（0.2s 指数 ease-out；按压 0.12s；字符动画 0.3s）---
+		var dz:Float = elapsed / 0.2;
+		if (FLp < 1.0)
 		{
-			var tp2 = TouchUtil.touch;
-			if (tp2 != null)
+			FLp += dz;
+			if (FLp >= 1.0) { FLp = 1.0; FL = FLt; }
+			else FL = FLs + (FLt - FLs) * eo(FLp);
+		}
+		if (DIRp < 1.0)
+		{
+			DIRp += dz;
+			if (DIRp >= 1.0) { DIRp = 1.0; DIR = DIRt; }
+			else DIR = DIRs + (DIRt - DIRs) * eo(DIRp);
+		}
+		if (CATKp < 1.0)
+		{
+			CATKp += dz;
+			if (CATKp >= 1.0) { CATKp = 1.0; CATK = CATKt; }
+			else CATK = CATKs + (CATKt - CATKs) * eo(CATKp);
+		}
+		if (HHp < 1.0)
+		{
+			HHp += dz;
+			if (HHp >= 1.0) { HHp = 1.0; HH = HHt; }
+			else HH = HHs + (HHt - HHs) * eo(HHp);
+		}
+		if (psCp < 1.0)
+		{
+			psCp += elapsed / 0.12;
+			if (psCp >= 1.0) { psCp = 1.0; psScale = psCt; }
+			else psScale = psCs + (psCt - psCs) * eo(psCp);
+		}
+		if (pressId != "")
+		{
+			scaleBtn(pressId, psScale);
+			if (psCt == 1.0 && psCp >= 1.0)
 			{
-				var p2 = tp2.getScreenPosition();
-				panelX = FlxMath.bound(p2.x - panelGrabX, 0, FlxG.width - 340);
-				panelY = FlxMath.bound(p2.y - panelGrabY, 0, FlxG.height - 300);
-				p2.put();
-				layoutPanel();
+				scaleBtn(pressId, 1.0);
+				pressId = "";
 			}
 		}
-
-		if (TouchUtil.justReleased) panelDragging = false;
-
-		// --- 点击各个控件 ---
-		if (tapped)
+		if (SCRANIM < 1.0)
 		{
-			if (overlapsUI(styleBg))
-			{
-				var types:Array<String> = ['white', 'gradient', 'noGradient', 'hidden'];
-				var i:Int = types.indexOf(Options.hitboxType);
-				Options.hitboxType = types[(i + 1) % types.length];
-				changeControls();
-				layoutPanel();
-				return;
-			}
-			if (overlapsUI(foldBtn) || overlapsUI(foldTxt))
-		{
-			panelCollapsed = !panelCollapsed;
-			layoutPanel();
-			return;
+			SCRANIM += elapsed / 0.3;
+			if (SCRANIM > 1.0) SCRANIM = 1.0;
 		}
 
-			if (overlapsUI(idleMinus)) { changeAlpha(true, -5); return; }
-			if (overlapsUI(idlePlus)) { changeAlpha(true, 5); return; }
-			if (overlapsUI(pressMinus)) { changeAlpha(false, -5); return; }
-			if (overlapsUI(pressPlus)) { changeAlpha(false, 5); return; }
-			if (overlapsUI(backBg)) { exitAndSave(); return; }
-			if (overlapsUI(resetBg)) { resetLayout(); return; }
-			if (overlapsUI(saveBg)) { exitAndSave(); return; }
-			// 左右箭头：切换类别 Hitbox ↔ Button
-			if (overlapsUI(arrowL) || overlapsUI(arrowR))
+		layoutAll();
+		setScrText();
+
+		// --- 按下开始 ---
+		if (pressed && !prevP)
+		{
+			slide = -1;
+			dragC = false;
+			draggingPanel = false;
+			dsx = mx;
+			dsy = my;
+			if (my >= panelY + 60 && my <= panelY + 104 && mx >= panelX && mx <= panelX + 460)
 			{
-				var idx:Int;
-				if (options[curOption] == 'Hitbox') idx = options.indexOf('Pad-Left');
-				else idx = options.indexOf('Hitbox');
-				if (idx >= 0)
+				dragC = true;
+				dox = mx - panelX;
+				doy = my - panelY;
+			}
+			else
+			{
+				slide = hitSlider(mx, my);
+				if (slide <= 0)
 				{
-					curOption = idx;
-					FlxG.sound.play(Paths.sound('menu/scroll'));
-					changeControls();
-					updatePosText();
-					layoutPanel();
-				}
-				return;
-			}
-
-			// 三段预设：仅 Button 类别下可点
-			if (options[curOption] != 'Hitbox')
-			{
-				for (mi in 0...3)
-				{
-					if (overlapsUI(modeBtns[mi]))
+					var hid:String = hitBtn(mx, my);
+					if (hid != "")
 					{
-						var want:String = ['Pad-Left', 'Pad-Right', 'Pad-Custom'][mi];
-						var idx:Int = options.indexOf(want);
-						if (idx >= 0 && idx != curOption)
-						{
-							curOption = idx;
-							FlxG.sound.play(Paths.sound('menu/scroll'));
-							changeControls();
-							updatePosText();
-							layoutPanel();
-						}
+						pressId = hid;
+						psCs = psScale;
+						psCt = 0.85;
+						psCp = 0.0;
+					}
+				}
+			}
+		}
+		if (pressed && dragC && !draggingPanel)
+		{
+			if (Math.abs(mx - dsx) > 4 || Math.abs(my - dsy) > 4) draggingPanel = true;
+		}
+		if (pressed && draggingPanel)
+		{
+			var npx:Float = FlxMath.bound(mx - dox, 0, FlxG.width - 460);
+			var npy:Float = FlxMath.bound(my - doy, 0, FlxG.height - 504);
+			shiftAll(npx - panelX, npy - panelY);
+			panelX = npx;
+			panelY = npy;
+			OX = panelX + 60;
+			OY = panelY + 60;
+			layoutAll();
+		}
+		if (pressed && slide > 0)
+		{
+			var v:Int = Std.int(FlxMath.bound(Math.round((mx - (OX + 130)) / 120 * 100), 0, 100));
+			if (slide == 1) VIDLE = v; else VPRESS = v;
+			Options.hitboxAlphaIdle = VIDLE;
+			Options.hitboxAlphaPressed = VPRESS;
+			applyCurrentAlpha();
+		}
+
+		// --- 松开：点击判定 ---
+		if (justReleased)
+		{
+			if (pressId != "")
+			{
+				psCs = psScale;
+				psCt = 1.0;
+				psCp = 0.0;
+			}
+			if (draggingPanel)
+			{
+				draggingPanel = false;
+				dragC = false;
+				slide = -1;
+				prevP = pressed;
+				updateButtonEditing();
+				return;
+			}
+			slide = -1;
+
+			if (mx >= OX + 290 && mx <= OX + 326 && my >= OY + 6 && my <= OY + 42)
+			{
+				FOLDED = !FOLDED;
+				syncAnim();
+				prevP = pressed;
+				updateButtonEditing();
+				return;
+			}
+			if ((mx >= OX + 8 && mx <= OX + 50 && my >= OY + 46 && my <= OY + 88)
+				|| (mx >= OX + 286 && mx <= OX + 328 && my >= OY + 46 && my <= OY + 88))
+			{
+				switchCategory();
+				prevP = pressed;
+				updateButtonEditing();
+				return;
+			}
+
+			var drop:Float = 44.0 * (1.0 - DIR);
+			var fldY:Float = 136.0;
+			var expYb:Float = 330.0 - drop;
+			if (CAT == 0) { fldY = 90.0; expYb = 198.0; }
+			var ay:Float = OY + fldY + (expYb - fldY) * FL;
+			for (i in 0...3)
+			{
+				var bx:Float = OX + 18 + i * 104;
+				if (mx >= bx && mx <= bx + 96 && my >= ay && my <= ay + 38)
+				{
+					if (i == 0) { exitAndSave(); prevP = pressed; return; }
+					if (i == 1) { doReset(); prevP = pressed; updateButtonEditing(); return; }
+					if (i == 2) { exitAndSave(); prevP = pressed; return; }
+				}
+			}
+
+			if (CAT == 1)
+			{
+				for (i in 0...3)
+				{
+					var sx2:Float = OX + 14 + i * segW;
+					if (mx >= sx2 && mx <= sx2 + segW && my >= OY + 94 && my <= OY + 128)
+					{
+						selectPreset(i);
+						prevP = pressed;
+						updateButtonEditing();
 						return;
 					}
 				}
 			}
-			if (overlapsUI(minusBg)) changeSize(-1);
-			if (overlapsUI(plusBg)) changeSize(1);
-			if (overlapsUI(screenBg)) cycleScreenMode();
-			if (overlapsUI(nudgeL)) nudge(-2, 0);
-			if (overlapsUI(nudgeR)) nudge(2, 0);
-			if (overlapsUI(nudgeU)) nudge(0, -2);
-			if (overlapsUI(nudgeD)) nudge(0, 2);
-		}
 
-		// --- 拖动透明度滑条（按住实时改变，不需要点两下）---
-		if (TouchUtil.pressed && idleTrack != null)
-		{
-			var tpS = TouchUtil.touch;
-			if (tpS != null)
+			if (CAT == 1 && FL > 0.5)
 			{
-				var ps = tpS.getScreenPosition();
-				var iop = idleTrack.getScreenPosition(null, ui);
-				var pop = pressTrack.getScreenPosition(null, ui);
-				var inIdle:Bool = ps.x >= iop.x && ps.x <= iop.x + 120 && ps.y >= iop.y - 12 && ps.y <= iop.y + 20;
-				var inPress:Bool = ps.x >= pop.x && ps.x <= pop.x + 120 && ps.y >= pop.y - 12 && ps.y <= pop.y + 20;
-
-				// 按下瞬间锁定一条，拖动期间不再切换
-				if (TouchUtil.justPressed)
-					draggingSlider = inIdle ? 1 : (inPress ? 2 : 0);
-
-				if (draggingSlider == 1)
+				if (mx >= OX + 14 && mx <= OX + 48 && my >= OY + 178 - drop && my <= OY + 212 - drop)
 				{
-					Options.hitboxAlphaIdle = Std.int(FlxMath.bound((ps.x - iop.x) / 120 * 100, 0, 100));
-					refreshSliders(); applyCurrentAlpha();
+					changeSize(-1);
+					prevP = pressed;
+					updateButtonEditing();
+					return;
 				}
-				else if (draggingSlider == 2)
+				if (mx >= OX + 292 && mx <= OX + 326 && my >= OY + 178 - drop && my <= OY + 212 - drop)
 				{
-					Options.hitboxAlphaPressed = Std.int(FlxMath.bound((ps.x - pop.x) / 120 * 100, 0, 100));
-					refreshSliders(); applyCurrentAlpha();
+					changeSize(1);
+					prevP = pressed;
+					updateButtonEditing();
+					return;
 				}
-				iop.put(); pop.put(); ps.put();
+				if (mx >= OX + 14 && mx <= OX + 326 && my >= OY + 282 - drop && my <= OY + 316 - drop)
+				{
+					cycleScreenMode();
+					prevP = pressed;
+					updateButtonEditing();
+					return;
+				}
+				if (DIR > 0.5)
+				{
+					for (i in 0...4)
+					{
+						var dx2:Float = OX + 90 + i * 42;
+						if (mx >= dx2 && mx <= dx2 + 34 && my >= OY + 136 && my <= OY + 170)
+						{
+							if (i == 0) nudge(-2, 0);
+							else if (i == 1) nudge(0, 2);
+							else if (i == 2) nudge(0, -2);
+							else nudge(2, 0);
+							prevP = pressed;
+							updateButtonEditing();
+							return;
+						}
+					}
+				}
+			}
+
+			if (CAT == 0 && FL * (1.0 - CATK) > 0.5
+				&& mx >= OX + 14 && mx <= OX + 326 && my >= OY + 156 && my <= OY + 190)
+			{
+				cycleHitboxStyle();
+				prevP = pressed;
+				updateButtonEditing();
+				return;
 			}
 		}
-		if (TouchUtil.justReleased) draggingSlider = 0;
 
-		updateSelBorder();
+		prevP = pressed;
 
-		// 长按 minus/plus 连续调整
-		if (touchOn(minusBg)) { holdMinusTime += elapsed; if (holdMinusTime >= 0.5 && holdMinusTime % 0.06 < elapsed) changeSize(-1); }
-		else holdMinusTime = 0;
-		if (touchOn(plusBg)) { holdPlusTime += elapsed; if (holdPlusTime >= 0.5 && holdPlusTime % 0.06 < elapsed) changeSize(1); }
-		else holdPlusTime = 0;
-
-		// --- 拖动触控按钮 ---
-		if (options[curOption] == 'Pad-Custom' || options[curOption] == 'Pad-Extra')
-			handleButtonEditing();
-
-		tweenieShit += 180 * elapsed;
+		updateButtonEditing();
 	}
 
-	/** 当前是否按住某个 UI 元素 */
-	function touchOn(o:Dynamic):Bool
+	/** Free 模式下编辑触控按钮（选中/拖动/点空白取消） */
+	function updateButtonEditing():Void
 	{
-		if (o == null || !TouchUtil.pressed) return false;
-		return overlapsUI(o);
+		if (options[curOption] == 'Pad-Custom' || options[curOption] == 'Pad-Extra')
+			handleButtonEditing();
 	}
 
 	/** 触控点是否落在某个 UI 元素上 */
@@ -958,57 +1122,12 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		selBorder.setPosition(sizedButton.x - 5, sizedButton.y - 5);
 	}
 
-	/** 调整判定区透明度（游戏内生效） */
-	function changeAlpha(idle:Bool, d:Int):Void
-	{
-		if (idle)
-		{
-			Options.hitboxAlphaIdle = Std.int(FlxMath.bound(Options.hitboxAlphaIdle + d, 0, 100));
-			if (idleVal != null) idleVal.text = Std.string(Options.hitboxAlphaIdle);
-		}
-		else
-		{
-			Options.hitboxAlphaPressed = Std.int(FlxMath.bound(Options.hitboxAlphaPressed + d, 0, 100));
-			if (pressVal != null) pressVal.text = Std.string(Options.hitboxAlphaPressed);
-		}
-		applyCurrentAlpha();
-		FlxG.sound.play(Paths.sound('menu/scroll'));
-	}
-
-	/** 刷新两条滑条的填充宽度 */
-	function refreshSliders():Void
-	{
-		if (idleFill == null || pressFill == null) return;
-		var iw:Float = Math.max(8, 120 * FlxMath.bound(Options.hitboxAlphaIdle / 100, 0, 1));
-		var pw:Float = Math.max(8, 120 * FlxMath.bound(Options.hitboxAlphaPressed / 100, 0, 1));
-
-		// 左圆头 4px 固定、右圆头 4px 固定，中间拉伸 → 圆头永远不变形
-		var midI:Float = Math.max(iw - 8, 0);
-		idleFill.setPosition(idleFillL.x + 4, idleFillL.y);
-		idleFill.scale.set(midI / 224, 8 / idleFill.frameHeight);
-		idleFillR.setPosition(idleFillL.x + 4 + midI, idleFillL.y);
-		idleFillL.visible = iw > 8;
-		idleFill.visible = midI > 0.5;
-		idleFillR.visible = iw > 8;
-
-		var midP:Float = Math.max(pw - 8, 0);
-		pressFill.setPosition(pressFillL.x + 4, pressFillL.y);
-		pressFill.scale.set(midP / 224, 8 / pressFill.frameHeight);
-		pressFillR.setPosition(pressFillL.x + 4 + midP, pressFillL.y);
-		pressFillL.visible = pw > 8;
-		pressFill.visible = midP > 0.5;
-		pressFillR.visible = pw > 8;
-		if (idleVal != null) idleVal.text = Std.string(Options.hitboxAlphaIdle);
-		if (pressVal != null) pressVal.text = Std.string(Options.hitboxAlphaPressed);
-	}
-
 	/** 把 IDLE/PRESSED 透明度立刻应用到当前布局的按钮（不用再点一次） */
 	function applyCurrentAlpha():Void
 	{
 		if (control == null || control.touchPad == null) return;
 
 		var idleA:Float = FlxMath.bound(Options.hitboxAlphaIdle / 100, 0, 1);
-		var pressA:Float = FlxMath.bound(Options.hitboxAlphaPressed / 100, 0, 1);
 
 		control.touchPad.forEachAlive((b:TouchButton) ->
 		{
@@ -1025,6 +1144,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		sizedButton.x += dx;
 		sizedButton.y += dy;
 		sizedButton.centerBounds();
+		updatePosText();
 	}
 
 	function updateLegacy(elapsed:Float):Void
@@ -1190,15 +1310,22 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	function syncSelectedData():Void
 	{
 		refreshSizeLabel();
-		refreshSliders();
 		updateSelBorder();
 	}
 
 	function currentSizeFactor():Float
 	{
-		if (sizedButton == null) return 1;
-		var b:Float = TouchPad.getDefaultButtonScale();
-		return b <= 0 ? 1 : sizedButton.scale.x / b;
+		var btn:TouchButton = sizedButton;
+		if (btn == null && control != null && control.touchPad != null)
+		{
+			control.touchPad.forEachAlive((b:TouchButton) ->
+			{
+				if (btn == null && b != null) btn = b;
+			});
+		}
+		if (btn == null) return 1;
+		var base:Float = TouchPad.getDefaultButtonScale();
+		return base <= 0 ? 1 : btn.scale.x / base;
 	}
 
 	function changeSize(dir:Int):Void
@@ -1208,7 +1335,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 		if (!isPreset && sizedButton == null) return;
 
-		var f:Float = FlxMath.bound(currentSizeFactor() + 0.05 * dir, 0.3, 2.0);
+		var f:Float = FlxMath.bound(currentSizeFactor() + 0.05 * dir, 0.5, 2.0);
 		var target:Float = TouchPad.getDefaultButtonScale() * f;
 
 		if (isPreset)
@@ -1242,29 +1369,24 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 	function refreshSizeLabel():Void
 	{
-		if (sizeLabel == null) return;
-		sizeLabel.text = Math.round(currentSizeFactor() * 100) + '%';
+		if (sizeTxt == null) return;
+		sizeTxt.text = Math.round(currentSizeFactor() * 100) + '%';
 	}
 
 	// ---------------------------------------------------------------- 屏幕模式
 	function cycleScreenMode():Void
 	{
-		MobileData.screenMode = (MobileData.screenMode + 1) % 3;
-		if (screenValue != null)
-			screenValue.text = ['WINDOW', '16:9', 'FULLSCREEN'][MobileData.screenMode];
+		if (scrTxt == null) return;
+		SCROLDTXT = SCRFULL;
+		SCROLDLEN = SCRFULL.length;
+		var idx:Int = SCREEN_ORDER.indexOf(MobileData.screenMode);
+		if (idx < 0) idx = 0;
+		idx = (idx + 1) % SCRNAMES.length;
+		MobileData.screenMode = SCREEN_ORDER[idx];
+		SCRMODE = idx;
+		SCRFULL = "SCREEN: " + SCRNAMES[idx];
+		SCRANIM = 0.0;
 		FlxG.sound.play(Paths.sound('menu/scroll'));
-	}
-
-	/** 重置当前触控布局到模板默认位置与大小 */
-	function resetLayout():Void
-	{
-		FlxG.sound.play(Paths.sound('menu/cancel'));
-		changeOption(0);
-		MobileData.save.data.buttons = null;
-		MobileData.save.flush();
-		sizedButton = null;
-		refreshSizeLabel();
-		applyCurrentAlpha();
 	}
 
 	// ---------------------------------------------------------------- 退出
@@ -1307,9 +1429,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (control != null) control.destroy();
 		if (members.contains(control)) remove(control);
 		control = new MobileControls(type);
-		if (ghostLayer != null && members.contains(ghostLayer))
-			insert(members.indexOf(ghostLayer), control);
-		else add(control);
+		add(control);
 		control.cameras = [ui];
 		sizedButton = null;
 		refreshSizeLabel();
@@ -1353,6 +1473,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 	function setOptionText():Void
 	{
+		if (itemText == null) return;
 		itemText.text = options[curOption].replace('-', ' ');
 		if (!MODERN_UI) itemText.updateHitbox();
 	}
