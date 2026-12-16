@@ -10,12 +10,21 @@ var SCRMODE = 0;
 var SCRNAMES = ["WINDOW", "FULLSCREEN", "16:9"];
 var SCRFULL = "SCREEN: WINDOW";
 var SCROLDTXT = "SCREEN: WINDOW";
-var SCROLDLEN = 14;
-var SCRANIM = 1.0;
-var SIZP = 1.0;
-var SIZEFROM = 100;
-var SCR_OLD = null; var SCR_DOT = null; var SCR_CLIP = null;
-var SIZE_DOT = null; var SIZE_CLIP = null;
+var SCR_ACTIVE = false;
+var SCR_T = 0.0;
+var SCR_FROM = 0.0;
+var SCR_TOTAL = 0.0;
+var SCR_PHASE = 0;
+var SCR_LEN = 0;
+var SCR_DEL = 0.008;
+var SCR_DUR = 0.09;
+var SCR_UP = 10.0;
+var SCR_CHW = 11.0;
+var SCR_CHARS = [];
+var HOLD_BTN = 0;
+var HOLD_T = 0.0;
+var HOLD_NEXT = 0.0;
+var HOLD_INT = 0.12;
 
 var FL = 1.0; var FLs = 1.0; var FLt = 1.0; var FLp = 1.0;
 var DIR = 0.0; var DIRs = 0.0; var DIRt = 0.0; var DIRp = 1.0;
@@ -30,7 +39,6 @@ var SEG_TXTS = [];
 var SEG_GROUP = []; var SEG_RY = [];
 var SEG_X = 0.0; var SEG_Y = 0.0; var SEG_W = 104.0;
 var SIZE_TXT = null;
-var SCR_TXT = null;
 var ACT_IMG = [];
 var ACT_TXT = [];
 var G_DIR = [];
@@ -152,81 +160,80 @@ function setVals() {
     setGroup(IDLE_HIT, ah);
     setGroup(PRESS_HIT, ah);
 }
-// SCREEN 切换：旧文本向左滑出淡出；新文本从左侧快速揭示（前沿是青色半圆光点）
-function setScrText() {
-    var actB = FL * CATK;
-    if (SCRANIM >= 1.0) {
-        SCR_TXT.text = SCRFULL;
-        SCR_TXT.clipRect = null;
-        SCR_TXT.color = 0xFF22D3EE;
-        SCR_TXT.alpha = actB;
-        SCR_OLD.visible = false;
-        SCR_DOT.visible = false;
-        return;
-    }
-    var t = SCRANIM;
-    // 旧文本：向左滑出并淡出（前 45%）
-    var q = t / 0.45;
-    if (q > 1.0) q = 1.0;
-    SCR_OLD.visible = actB > 0.01;
-    SCR_OLD.text = SCROLDTXT;
-    SCR_OLD.x = SCR_TXT.x - 26.0 * q;
-    SCR_OLD.y = SCR_TXT.y;
-    SCR_OLD.alpha = (1.0 - q) * actB;
-    // 新文本：从左快速揭示，起始闪白一下
-    var e = 1.0 - Math.pow(1.0 - t, 3.0);
-    SCR_TXT.text = SCRFULL;
-    SCR_TXT.color = (t < 0.18) ? 0xFFFFFFFF : 0xFF22D3EE;
-    SCR_TXT.alpha = actB;
-    var tw = SCR_TXT.textWidth;
-    if (tw < 1.0) tw = 300.0;
-    var clipX = (312.0 - tw) * 0.5 - 3.0;
-    var w = (tw + 6.0) * Math.pow(t, 0.55);
-    if (w < 0.5) w = 0.5;
-    if (w > tw + 6.0) w = tw + 6.0;
-    SCR_CLIP.x = clipX; SCR_CLIP.y = 0.0;
-    SCR_CLIP.width = w; SCR_CLIP.height = 80.0;
-    SCR_TXT.clipRect = SCR_CLIP;
-    // 前沿青色半圆光点随揭示从左扫到右，后 30% 淡出
-    var fade = 1.0 - (t - 0.55) / 0.30;
-    if (fade < 0.0) fade = 0.0;
-    if (fade > 1.0) fade = 1.0;
-    SCR_DOT.visible = (t < 0.86) && actB > 0.01;
-    SCR_DOT.x = SCR_TXT.x + clipX + w - 6.0;
-    SCR_DOT.y = SCR_TXT.y + 2.0;
-    SCR_DOT.alpha = fade * actB;
+function bumpSize(d) {
+    SIZEV = clampv(SIZEV + d * 5, 50, 200);
 }
-// SIZE 值变化：数字快速滚动；新数字从左侧揭示（前沿青色半圆光点）
-function setSizeText() {
-    var actB = FL * CATK;
-    if (SIZP >= 1.0) {
-        SIZE_TXT.text = "" + SIZEV + "%";
-        SIZE_TXT.clipRect = null;
-        SIZE_TXT.color = 0xFFE6EDF6;
-        SIZE_DOT.visible = false;
-        return;
+// 把字符串逐字符等宽摆到 SCREEN 条中央
+function layoutScr(str) {
+    var n = str.length;
+    if (n > SCR_CHARS.length) n = SCR_CHARS.length;
+    SCR_LEN = n;
+    var x = OX + 14.0 + (312.0 - n * SCR_CHW) * 0.5;
+    for (i in 0...n) {
+        var ch = SCR_CHARS[i];
+        ch.text = str.charAt(i);
+        ch.x = x;
+        x += SCR_CHW;
     }
-    var t = SIZP;
-    var e = 1.0 - Math.pow(1.0 - t, 3.0);
-    var cur = Math.round(SIZEFROM + (SIZEV - SIZEFROM) * e);
-    SIZE_TXT.text = "" + cur + "%";
-    SIZE_TXT.color = (t < 0.18) ? 0xFFFFFFFF : 0xFFE6EDF6;
-    var tw = SIZE_TXT.textWidth;
-    if (tw < 1.0) tw = 40.0;
-    var clipX = (244.0 - tw) * 0.5 - 3.0;
-    var w = (tw + 6.0) * Math.pow(t, 0.55);
-    if (w < 0.5) w = 0.5;
-    if (w > tw + 6.0) w = tw + 6.0;
-    SIZE_CLIP.x = clipX; SIZE_CLIP.y = 0.0;
-    SIZE_CLIP.width = w; SIZE_CLIP.height = 80.0;
-    SIZE_TXT.clipRect = SIZE_CLIP;
-    var fade = 1.0 - (t - 0.55) / 0.30;
-    if (fade < 0.0) fade = 0.0;
-    if (fade > 1.0) fade = 1.0;
-    SIZE_DOT.visible = (t < 0.86) && actB > 0.01;
-    SIZE_DOT.x = SIZE_TXT.x + clipX + w - 6.0;
-    SIZE_DOT.y = SIZE_TXT.y + 3.0;
-    SIZE_DOT.alpha = fade * actB;
+    for (i in n...SCR_CHARS.length) SCR_CHARS[i].visible = false;
+}
+function startScrAnim(oldStr, newStr) {
+    SCRFULL = newStr;
+    SCROLDTXT = oldStr;
+    SCR_PHASE = 0;
+    SCR_T = 0.0;
+    SCR_ACTIVE = true;
+    layoutScr(oldStr);
+    SCR_FROM = (oldStr.length - 1) * SCR_DEL + SCR_DUR;
+    if (SCR_FROM < SCR_DUR) SCR_FROM = SCR_DUR;
+    SCR_TOTAL = SCR_FROM + (newStr.length - 1) * SCR_DEL + SCR_DUR;
+}
+// SCREEN 切换：旧串逐字符从左到右向上淡出，新串逐字符从左到右向上淡入；可随时打断重启动画
+function updateScr(dt) {
+    var actB = FL * CATK;
+    var baseY = OY + 292.0 - 44.0 * (1.0 - DIR);
+    if (SCR_ACTIVE) {
+        SCR_T += dt;
+        if (SCR_T < SCR_FROM) {
+            var n = SCR_LEN;
+            for (i in 0...n) {
+                var u = (SCR_T - i * SCR_DEL) / SCR_DUR;
+                if (u < 0.0) u = 0.0;
+                if (u > 1.0) u = 1.0;
+                var c = SCR_CHARS[i];
+                c.visible = actB > 0.001;
+                c.y = baseY - SCR_UP * u;
+                c.alpha = (1.0 - u) * actB;
+            }
+            for (i in n...SCR_CHARS.length) SCR_CHARS[i].visible = false;
+        } else if (SCR_T < SCR_TOTAL) {
+            if (SCR_PHASE == 0) { layoutScr(SCRFULL); SCR_PHASE = 1; }
+            var tn = SCR_T - SCR_FROM;
+            var n2 = SCR_LEN;
+            for (i in 0...n2) {
+                var v = (tn - i * SCR_DEL) / SCR_DUR;
+                if (v < 0.0) v = 0.0;
+                if (v > 1.0) v = 1.0;
+                var c2 = SCR_CHARS[i];
+                c2.visible = actB > 0.001;
+                c2.y = baseY + SCR_UP * (1.0 - v);
+                c2.alpha = v * actB;
+            }
+            for (i in n2...SCR_CHARS.length) SCR_CHARS[i].visible = false;
+        } else {
+            SCR_ACTIVE = false;
+            SCR_PHASE = 0;
+        }
+    }
+    if (!SCR_ACTIVE) {
+        for (i in 0...SCR_LEN) {
+            var c3 = SCR_CHARS[i];
+            c3.visible = actB > 0.001;
+            c3.y = baseY;
+            c3.alpha = actB;
+        }
+        for (i in SCR_LEN...SCR_CHARS.length) SCR_CHARS[i].visible = false;
+    }
 }
 function layoutAll() {
     // 面板三段九宫格：顶/底固定，中段随内容高 HH 拉伸（顶部固定、底边连续移动）
@@ -274,7 +281,7 @@ function layoutAll() {
     }
 
     setVals();
-    setSizeText();
+    SIZE_TXT.text = "" + SIZEV + "%";
 }
 function syncAnim() {
     var tf = FOLDED ? 0.0 : 1.0;
@@ -361,11 +368,9 @@ function doReset() {
     SEL = 0;
     SCRMODE = 0;
     SCRFULL = "SCREEN: WINDOW";
-    SCRANIM = 1.0;
-    SIZP = 1.0;
-    SIZEFROM = 100;
-    setScrText();
-    setSizeText();
+    SCR_ACTIVE = false;
+    SCR_PHASE = 0;
+    layoutScr(SCRFULL);
     SEG_ON.x = SEG_X;
     for (j in 0...3) {
         SEG_TXTS[j].color = (j == 0) ? 0xFF22D3EE : 0xFF8CA3BA;
@@ -427,8 +432,6 @@ function create() {
     regBtn("sizeM", sm);
     SIZE_TXT = txt("100%", OX + 48, OY + 184, 244, 14, 0xFFE6EDF6, "center");
     G_BTNREST.push(SIZE_TXT); GB_BASEY.push(184.0);
-    SIZE_DOT = img("fill_l", OX + 48, OY + 190, 12, 14);
-    SIZE_DOT.visible = false;
     var sp = strip(OX + 292, OY + 178, 4, 34);
     G_BTNREST.push(sp); GB_BASEY.push(178.0);
     regBtn("sizeP", sp);
@@ -440,15 +443,12 @@ function create() {
 
     var scb = img("bar", OX + 14, OY + 282, 312, 34);
     G_BTNREST.push(scb); GB_BASEY.push(282.0);
-    SCR_TXT = txt(SCRFULL, OX + 14, OY + 292, 312, 12, 0xFF22D3EE, "center");
-    G_BTNREST.push(SCR_TXT); GB_BASEY.push(292.0);
-    regBtn("screen", SCR_TXT);
-    SCR_OLD = txt("", OX + 14, OY + 292, 312, 12, 0xFF22D3EE, "center");
-    SCR_OLD.visible = false;
-    SCR_DOT = img("fill_l", OX + 14, OY + 296, 12, 14);
-    SCR_DOT.visible = false;
-    SCR_CLIP = Type.createInstance(Type.resolveClass("flixel.math.FlxRect"), [0.0, 0.0, 1.0, 80.0]);
-    SIZE_CLIP = Type.createInstance(Type.resolveClass("flixel.math.FlxRect"), [0.0, 0.0, 1.0, 80.0]);
+    for (i in 0...24) {
+        var sc = txt("", OX + 14, OY + 292, 40, 12, 0xFF22D3EE, "left");
+        sc.visible = false;
+        SCR_CHARS.push(sc);
+    }
+    layoutScr(SCRFULL);
 
     var stb = img("bar", OX + 14, OY + 156, 312, 34);
     G_HIT.push(stb); G_HIT_BASE.push(156.0);
@@ -509,17 +509,20 @@ function update(elapsed) {
             PRESSID = "";
         }
     }
-    if (SCRANIM < 1.0) {
-        SCRANIM += elapsed / 0.22;
-        if (SCRANIM > 1.0) SCRANIM = 1.0;
-    }
-    if (SIZP < 1.0) {
-        SIZP += elapsed / 0.18;
-        if (SIZP > 1.0) SIZP = 1.0;
+    if (pressed && HOLD_BTN > 0) {
+        HOLD_T += elapsed;
+        if (HOLD_T >= HOLD_NEXT) {
+            if (HOLD_BTN == 1) bumpSize(-1); else bumpSize(1);
+            HOLD_INT = HOLD_INT * 0.82;
+            if (HOLD_INT < 0.045) HOLD_INT = 0.045;
+            HOLD_NEXT = HOLD_T + HOLD_INT;
+        }
+    } else if (!pressed) {
+        HOLD_BTN = 0;
     }
 
     layoutAll();
-    setScrText();
+    updateScr(elapsed);
 
     if (pressed && !PREVP) {
         SLIDE = -1; DRAGC = false; DRAG = false;
@@ -534,6 +537,14 @@ function update(elapsed) {
                 if (hid != "") {
                     PRESSID = hid;
                     PSCS = PSCALE; PSCT = 0.85; PSCP = 0.0;
+                    HOLD_BTN = 0;
+                    if (hid == "sizeM") {
+                        HOLD_BTN = 1; bumpSize(-1);
+                        HOLD_T = 0.0; HOLD_INT = 0.12; HOLD_NEXT = 0.30;
+                    } else if (hid == "sizeP") {
+                        HOLD_BTN = 2; bumpSize(1);
+                        HOLD_T = 0.0; HOLD_INT = 0.12; HOLD_NEXT = 0.30;
+                    }
                 }
             }
         }
@@ -611,25 +622,11 @@ function update(elapsed) {
             }
         }
         if (CAT == 1 && FL > 0.5) {
-            if (mx >= OX + 14 && mx <= OX + 48 && my >= OY + 178 - drop && my <= OY + 212 - drop) {
-                SIZEFROM = SIZEV;
-                SIZEV = clampv(SIZEV - 5, 50, 200);
-                SIZP = 0.0;
-                return;
-            }
-            if (mx >= OX + 292 && mx <= OX + 326 && my >= OY + 178 - drop && my <= OY + 212 - drop) {
-                SIZEFROM = SIZEV;
-                SIZEV = clampv(SIZEV + 5, 50, 200);
-                SIZP = 0.0;
-                return;
-            }
             if (mx >= OX + 14 && mx <= OX + 326 && my >= OY + 282 - drop && my <= OY + 316 - drop) {
-                SCROLDTXT = SCRFULL;
-                SCROLDLEN = SCRFULL.length;
+                var oldS = SCRFULL;
                 SCRMODE = SCRMODE + 1;
                 if (SCRMODE >= 3) SCRMODE = 0;
-                SCRFULL = "SCREEN: " + SCRNAMES[SCRMODE];
-                SCRANIM = 0.0;
+                startScrAnim(oldS, "SCREEN: " + SCRNAMES[SCRMODE]);
                 return;
             }
         }
