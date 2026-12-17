@@ -29,6 +29,9 @@ var SEG_TXTS = [];
 var SEG_GROUP = []; var SEG_RY = [];
 var SEG_X = 0.0; var SEG_Y = 0.0; var SEG_W = 104.0;
 var SIZE_TXT = null;
+var SCR_TXT = null;
+var SCR_BAR = null;
+var SCR_Y = 0.0;
 var ACT_IMG = [];
 var ACT_TXT = [];
 var G_DIR = [];
@@ -155,9 +158,8 @@ function bumpSize(d) {
 }
 // SCREEN 文本：点一下直接切换，仅保留一次快速缩放脉冲 + 快速透明度回升
 function updateScr(dt) {
-    var actB = FL * CATK;
-    SCR_TXT.y = OY + 292.0 - 44.0 * (1.0 - DIR);
-    SCR_TXT.visible = actB > 0.001;
+    SCR_TXT.y = SCR_Y + 10.0;
+    SCR_TXT.visible = FL > 0.001;
     if (SCRP < 1.0) {
         SCRP += dt / SCR_POP;
         if (SCRP > 1.0) SCRP = 1.0;
@@ -167,7 +169,7 @@ function updateScr(dt) {
     SCR_TXT.scale.set(s, s);
     var a = t / 0.55;
     if (a > 1.0) a = 1.0;
-    SCR_TXT.alpha = (0.15 + 0.85 * a) * actB;
+    SCR_TXT.alpha = (0.15 + 0.85 * a) * FL;
 }
 function layoutAll() {
     // 面板三段九宫格：顶/底固定，中段随内容高 HH 拉伸（顶部固定、底边连续移动）
@@ -192,6 +194,13 @@ function layoutAll() {
     setGroup(SEG_GROUP, CATK);
 
     var drop = 44.0 * (1.0 - DIR);
+    // SCREEN 条：Button 类在滑条/动作按钮之间，Hitbox 类在动作按钮下方；折叠时淡出
+    var scrTop = OY + 282.0 - drop;
+    if (CAT == 0) scrTop = OY + 244.0;
+    SCR_Y = scrTop;
+    SCR_BAR.y = scrTop;
+    SCR_BAR.alpha = FL;
+    SCR_BAR.visible = FL > 0.001;
     for (i in 0...G_BTNREST.length) G_BTNREST[i].y = OY + GB_BASEY[i] - drop;
     for (i in 0...G_HIT.length) G_HIT[i].y = OY + G_HIT_BASE[i];
     for (i in 0...SEG_GROUP.length) SEG_GROUP[i].y = OY + 94 + SEG_RY[i];
@@ -227,7 +236,7 @@ function syncAnim() {
     if (CATKt != tc) { CATKs = CATK; CATKt = tc; CATKp = 0.0; }
     var th = 340.0;
     if (FOLDED) { if (CAT == 1) th = 190.0; else th = 144.0; }
-    else if (CAT == 0) th = 252.0;
+    else if (CAT == 0) th = 294.0;
     else if (SEL == 2) th = 384.0;
     if (HHt != th) {
         HHs = HH; HHt = th; HHp = 0.0;
@@ -291,8 +300,10 @@ function hitBtn(mx, my) {
         }
         if (mx >= OX + 14 && mx <= OX + 48 && my >= OY + 178 - drop && my <= OY + 212 - drop) return "sizeM";
         if (mx >= OX + 292 && mx <= OX + 326 && my >= OY + 178 - drop && my <= OY + 212 - drop) return "sizeP";
-        if (mx >= OX + 14 && mx <= OX + 326 && my >= OY + 282 - drop && my <= OY + 316 - drop) return "screen";
     }
+    var scrY = OY + 282.0 - drop;
+    if (CAT == 0) scrY = OY + 244.0;
+    if (mx >= OX + 14 && mx <= OX + 326 && my >= scrY && my <= scrY + 34) return "screen";
     return "";
 }
 function doReset() {
@@ -375,12 +386,10 @@ function create() {
     makeSlider(OX + 130, OY + 94, VIDLE, "fill", "IDLE ALPHA", IDLE_HIT);
     makeSlider(OX + 130, OY + 122, VPRESS, "fillp", "PRESSED ALPHA", PRESS_HIT);
 
-    var scb = img("bar", OX + 14, OY + 282, 312, 34);
-    G_BTNREST.push(scb); GB_BASEY.push(282.0);
+    SCR_BAR = img("bar", OX + 14, OY + 282, 312, 34);
     SCR_TXT = txt(SCRFULL, OX + 14, OY + 292, 312, 12, 0xFF22D3EE, "center");
     SCR_TXT.origin.set(156.0, 8.0);
     SCR_TXT.scale.set(1.0, 1.0);
-    G_BTNREST.push(SCR_TXT); GB_BASEY.push(292.0);
 
     var stb = img("bar", OX + 14, OY + 156, 312, 34);
     G_HIT.push(stb); G_HIT_BASE.push(156.0);
@@ -553,15 +562,15 @@ function update(elapsed) {
                 }
             }
         }
-        if (CAT == 1 && FL > 0.5) {
-            if (mx >= OX + 14 && mx <= OX + 326 && my >= OY + 282 - drop && my <= OY + 316 - drop) {
-                SCRMODE = SCRMODE + 1;
-                if (SCRMODE >= 3) SCRMODE = 0;
-                SCRFULL = "SCREEN: " + SCRNAMES[SCRMODE];
-                SCR_TXT.text = SCRFULL;
-                SCRP = 0.0;
-                return;
-            }
+        var scrY = OY + 282.0 - drop;
+        if (CAT == 0) scrY = OY + 244.0;
+        if (FL > 0.5 && mx >= OX + 14 && mx <= OX + 326 && my >= scrY && my <= scrY + 34) {
+            SCRMODE = SCRMODE + 1;
+            if (SCRMODE >= 3) SCRMODE = 0;
+            SCRFULL = "SCREEN: " + SCRNAMES[SCRMODE];
+            SCR_TXT.text = SCRFULL;
+            SCRP = 0.0;
+            return;
         }
     }
     PREVP = pressed;

@@ -19,8 +19,8 @@
 - 类别只有两个：**Hitbox** / **Button**
 
 ### Hitbox 类别
-- 只有：IDLE ALPHA 滑条、PRESSED ALPHA 滑条、STYLE 条、SAVE/RESET/EXIT
-- 没有方向键、没有 SIZE、没有 SCREEN
+- 只有：IDLE ALPHA 滑条、PRESSED ALPHA 滑条、STYLE 条、SAVE/RESET/EXIT、SCREEN 条（位于动作按钮下方）
+- 没有方向键、没有 SIZE
 
 ### Button 类别
 - 三段预设：`Pad Left | Pad Right | Free`（一个大框分三格）
@@ -152,3 +152,12 @@
 - [x] 虚拟屏验证：Pad Left 340（留白 16）、Free 384、Hitbox 252、Hitbox 折叠 144、Button 折叠 190
 - [ ] 动画中间帧单独截帧（放慢时长被热刷新缓存干扰，未成功）
 - [ ] 正式版 Haxe 同步三段方案 + 编译验证
+
+## 第七轮：Hitbox 共用 SCREEN 条（2026-12-17，已验证）
+
+- [x] SCREEN bar/文本从 Button 组独立，Hitbox 显示在动作按钮下方（OY+244..278）
+- [x] Hitbox 展开高度 252 → 294（留出 SCREEN 条空间）
+- [x] hitBtn / 松开判定按类别区分 SCREEN 命中区（Button 282-drop..316-drop；Hitbox 244..278）
+- [x] 折叠时 SCREEN 条随 FL 淡出并隐藏
+- [x] 虚拟屏验证（1792×1008）：Hitbox 条显示 → 点击 FULLSCREEN → 折叠消失 → 展开 → 切回 Button 正常
+- [ ] 正式版 Haxe 同步（面板三段 / 四条缓动 / SCREEN 独立脉冲 / SIZE 长按连发）

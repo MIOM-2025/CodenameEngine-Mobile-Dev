@@ -507,3 +507,17 @@ cat /tmp/vs.js
 - 打断/连点：每次点击直接改文本并重设 SCRP=0，无对象累积。
 - SIZE 保持 §16.2：无动画，按下 ±5，长按 0.3s 后连发加速（0.12s 起 ×0.82，最低 0.045s）。
 - 验证：初始 WINDOW；点击→FULLSCREEN；0.08s 连点两次→WINDOW 完整居中；长按 1s 到 170%（到 200 上限）。
+
+---
+
+## 18. Hitbox 类别共用 SCREEN 条（2026-12-17，最终状态，已验证）
+- SCREEN 条（bar + 文本）从 Button 元素组（G_BTNREST / btnRest）独立出来，不再随 Button 类别隐藏：Button 类别位置 `OY+282-drop`，Hitbox 类别固定在 `OY+244`；`alpha=FL`，折叠（FL<0.001）时隐藏。
+- Hitbox 展开内容高由 252 改为 **294**，为动作按钮下方的 SCREEN 条留出空间；Button 各状态高度不变（340 / Free 384 / 折叠 190；Hitbox 折叠 144）。
+- 点击判定：hitBtn 与松开分支按类别取命中区（Button `282-drop..316-drop`，Hitbox `244..278`）；Hitbox 下同样循环 WINDOW→FULLSCREEN→16:9 并写回 `MobileData.screenMode`。
+- SCREEN 条按压缩放不登记 regBtn（仅用自身的 0.16s 缩放脉冲/透明度动画）。
+
+### 18.1 虚拟屏验证（displayId 3 / 1792×1008，2026-12-17）
+- Button(Pad Left) → 点类别右箭头 → Hitbox：IDLE/PRESSED ALPHA、STYLE: WHITE、动作按钮，SCREEN: WINDOW 出现在动作按钮下方。
+- 点 Hitbox 的 SCREEN 条：文本 → FULLSCREEN，无报错。
+- 点折叠：面板收到 Hitbox 折叠高度（144），SCREEN 条隐藏；再展开 → 点箭头切回 Button：SCREEN 条回到滑条与动作按钮之间，仍显示 FULLSCREEN。
+- 结论：交接文档 §9 的未验证项通过。预览脚本（仓库 = 设备 mod）无后续未提交改动。
