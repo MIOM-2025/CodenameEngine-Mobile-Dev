@@ -1,6 +1,6 @@
 # AI 交接文档：Codename Engine 移动端「控制选择 UI」改造与移植
 
-> 更新时间：最近一次交互后。当前进度：**预览脚本（hscript）已按用户要求迭代完成到“SCREEN 直接切换 + 轻量缩放/透明动画，SIZE 长按连发”，并新增 Hitbox 类别下共用 SCREEN 条（该改动已写进脚本与设备但尚未在屏上验证，因为设备锁屏了）。正式版 Haxe 尚未同步。**
+> 更新时间：2026-12-17（接手后）。当前进度：**预览脚本最终版已在虚拟屏验证通过（含 Hitbox 类别共用 SCREEN 条、展开高 294）并提交（workspace 5f00291 / sdcard 仓库 930a32c）。正式版 Haxe 已按预览同步（面板三段 / SCREEN 独立脉冲 / SIZE 长按连发），待 CI 编译与真机手测；工作区本地提交待用户同意后 push。**
 > 用户要求的所有“动画设计”以预览脚本为准，正式版按 1:1 移植。
 
 ---
@@ -98,6 +98,8 @@
 ---
 
 ## 3. 设备操作与 vScreen 工具链
+
+> **2026-12-17 当前环境更新**：本会话没有 `mcp__dsha-vscreen__*`，3091 旧脚本也不在了；实际使用的是 DSHA 3090 桥的 `/app/vscreen/*`（见 §14）。下文 vScreen MCP/3091 段落是历史记录。新辅助脚本在 `/tmp/vs.js`（若丢失，见 `/storage/emulated/0/Documents/UI_CONTROL_HANDOFF/scripts/vscreen.js`，已换成 3090 版）。
 
 有两种调用方式（优先 MCP 工具）：
 - MCP：mcp__dsha-vscreen__android_vscreen_status / create / launch / see / swipe / tap / key / tree 等（每次传 status 返回的 coreInstance）。
@@ -216,7 +218,7 @@
 
 ---
 
-## 8. 正式版 Haxe 待同步清单（MobileControlSelectSubState.hx）
+## 8. 正式版 Haxe 同步清单（MobileControlSelectSubState.hx）—— 2026-12-17 已按清单同步，待 CI 编译
 
 1. 面板三段拉伸（panel_top/mid/bot，中段 scale.y=midH/640；删整图+clipRect 方案）。
 2. 四条缓动通道 FL/DIR/CATK/HH（0.2s eo）与 HH 目标（Button340/Free384/Hitbox294/折叠190、144）。
@@ -235,7 +237,7 @@
 - SCREEN 旧版各方案均验证过终态；最终版：初始 WINDOW；点击→FULLSCREEN；0.08s 连点两次→WINDOW 完整居中；无报错。
 - SIZE：短按 ±5；长按 1s → 170%，1.2s+ → 200% 上限；连发加速生效。
 - 面板拖动、类别切换、折叠切换（早期轮次验证过）。
-- **未验证**：Hitbox 类别下 SCREEN 条（最新改动，等解锁设备后热刷新确认：切 Hitbox→条出现在动作按钮下方 y=244..278、点击可切、折叠后消失、Button 不变）。
+- **已通过（2026-12-17，虚拟屏 1792×1008 / displayId 3）**：Hitbox 类别下 SCREEN 条——切 Hitbox 后条出现在动作按钮下方（OY+244..278）；点击 → FULLSCREEN；折叠 → 条隐藏（HH=144）；展开 → 切回 Button → 条回到滑条与动作按钮之间（仍显示 FULLSCREEN）。记录见 UI_DESIGN_DOC §18。
 
 ---
 
@@ -246,7 +248,8 @@
 - 15ed583 重做 SCREEN 切换与 SIZE 缩放动画（已废弃）
 - 592308a SCREEN 改逐字符向上淡出淡入(可打断)，SIZE 去动画加长按连发加速（已废弃）
 - ff9744f SCREEN 改直接切换：0.16s 缩放脉冲 + 快速透明度回升；删逐字符动画
-- 未提交：本次 Hitbox 类别共用 SCREEN 条（uiPreview.hx 中 SCR_BAR/SCR_Y/SCR_TXT 独立、HH 294、hitBtn/release 命中区按 CAT 区分）；设备已同步，**未验证**，解锁验证后再 commit。
+- 5f00291（sdcard 仓库 930a32c）Hitbox 类别共用 SCREEN 条（uiPreview.hx 中 SCR_BAR/SCR_Y/SCR_TXT 独立、HH 294、hitBtn/release 命中区按 CAT 区分）+ §18 文档；虚拟屏验证通过。
+- 未提交（工作区）：正式版 Haxe 按预览同步（见 UI_DESIGN_DOC §19），待编译。
 
 ---
 
@@ -272,13 +275,13 @@
 
 - UI_DESIGN_DOC.md §14（面板留白修复与三段方案）、§15（已废弃的揭示动画）、§16（逐字符/长按，含 hscript 坑）、§17（SCREEN 最终简化）；§11 有“编译/装机验证”未勾。
 - UI_TODO.md 有留白修复与移植待办。
-- 下一步要补：UI_DESIGN_DOC §18（Hitbox SCREEN 条 + 最终状态）、UI_TODO 勾选、commit。
+- 已补：UI_DESIGN_DOC §18（Hitbox SCREEN 条 + 虚拟屏验证）、§19（正式版 Haxe 同步）、UI_TODO 勾选、预览 commit。下一步：push 触发 CI（需用户同意）、下载 artifact 真机手测 §8.8。
 
 ---
 
 ## 14. 给下一个 AI 的第一步
 
-1. 读 uiPreview.hx、MobileControlSelectSubState.hx、UI_DESIGN_DOC.md §14–§17。
-2. 检查虚拟屏：status；若锁屏，先请用户解锁。
-3. 热刷新预览，验证 Hitbox 下 SCREEN 条（见 §9 未验证项），通过后 commit。
-4. 按 §8 清单把预览同步进正式版 Haxe（从面板三段 + HH 开始），用 GitHub Actions 编译验证，真机手测 §8.8。
+1. 读 UI_DESIGN_DOC.md §18–§19、UI_TODO.md、uiPreview.hx、MobileControlSelectSubState.hx。
+2. 虚拟屏（当前环境没有 mcp__dsha-vscreen__*，用 DSHA 3090 桥）：`curl -s -H @/root/.dsh/.bridge_headers 'http://127.0.0.1:3090/app/vscreen/status'`；若 VSCREEN_NOT_RUNNING 则 GET `/app/vscreen/create?orientation=landscape` 并让用户在弹窗点允许；然后 `/app/vscreen/launch?package=com.yoshman29.codenameengine`，等 8–10s，用 `/tmp/vs.js see` 看画面（脚本自动带 frameSeq/generation，重试 STALE_FRAME）。当前虚拟屏：displayId 3，generation 941c09f5-15fc-4397-80f7-f54c1dcda78d，1792×1008，channel=shizuku。
+3. 预览验证已完成（§9）。待办：push 触发 GitHub Actions（先征得用户同意）→ 下载 APK artifact → 真机手测 §8 清单（初始/SCREEN 三态/连点打断/长按 200%/Button↔Hitbox/折叠/三段面板/Hitbox SCREEN 可点）。
+4. 如果再改预览：改 uiPreview.hx → cp 到设备 mod → 点左下角热区（显示 60,960；逻辑×1.4）热刷新 → 虚拟屏验证 → 再同步正式版。

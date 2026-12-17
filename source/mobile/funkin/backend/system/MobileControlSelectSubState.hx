@@ -16,7 +16,6 @@ import flixel.text.FlxText;
 import funkin.game.PlayState;
 import mobile.objects.Alphabet;
 
-import flixel.math.FlxRect;
 @:access(mobile.objects.TouchButton)
 class MobileControlSelectSubState extends MusicBeatSubstate
 {
@@ -85,9 +84,14 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	/** 显示顺序对应的 MobileData.screenMode（0=WINDOW 2=FULLSCREEN 1=16:9） */
 	var SCREEN_ORDER:Array<Int> = [0, 2, 1];
 	var SCRFULL:String = "SCREEN: WINDOW";
-	var SCROLDTXT:String = "SCREEN: WINDOW";
-	var SCROLDLEN:Int = 14;
-	var SCRANIM:Float = 1.0;
+	/** SCREEN 点击反馈：0.16s 缩放脉冲进度（1=静止）；不再有逐字符动画 */
+	var SCRP:Float = 1.0;
+	var SCR_POP:Float = 0.16;
+	// SIZE 长按连发：按下立即 ±5，按住 0.30s 后开始连发，间隔 0.12s 起步，每次 ×0.82，下限 0.045s
+	var holdBtn:Int = 0;
+	var holdT:Float = 0.0;
+	var holdNext:Float = 0.0;
+	var holdInt:Float = 0.12;
 
 	// 状态 tween（当前/起点/目标/进度）：FL 折叠度，DIR 方向键度，CATK 类别内容度，HH 内容高
 	var FL:Float = 1.0; var FLs:Float = 1.0; var FLt:Float = 1.0; var FLp:Float = 1.0;
@@ -95,11 +99,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var CATK:Float = 1.0; var CATKs:Float = 1.0; var CATKt:Float = 1.0; var CATKp:Float = 1.0;
 	var HH:Float = 340.0; var HHs:Float = 340.0; var HHt:Float = 340.0; var HHp:Float = 1.0;
 
-	// 面板素材与裁剪
-	var panelImg:FlxSprite;
-	var PANELNAME:String = "";
-	var PSRC:String = "open";
-	var CLIP:FlxRect;
+	// 面板三段（顶/中/底；中段随 HH 纵向拉伸，不再用整图 + clipRect）
+	var panelTop:FlxSprite;
+	var panelMid:FlxSprite;
+	var panelBot:FlxSprite;
 
 	// 元素
 	var foldIcon:FlxSprite;
@@ -110,7 +113,9 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var segRelY:Array<Float> = [];
 	var segW:Float = 104.0;
 	var sizeTxt:FlxText;
+	var scrBar:FlxSprite;
 	var scrTxt:FlxText;
+	var scrY:Float = 0.0;
 	var actImg:Array<FlxSprite> = [];
 	var actTxt:Array<FlxText> = [];
 	var dirKeys:Array<FlxSprite> = [];
@@ -354,36 +359,30 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		setGroup(pressHit, ah);
 	}
 
-	/** SCREEN 文本的逐字符切换动画（SCRANIM 0..1，0.3s） */
-	function setScrText():Void
+	/** SCREEN 点击反馈：立即切文本，仅保留 0.16s 缩放脉冲 + 快速透明度回升（与预览一致） */
+	function updateScr(dt:Float):Void
 	{
 		if (scrTxt == null) return;
-		if (SCRANIM >= 1.0)
+		scrTxt.y = scrY + 10.0;
+		scrTxt.visible = FL > 0.001;
+		if (SCRP < 1.0)
 		{
-			scrTxt.text = SCRFULL;
-			return;
+			SCRP += dt / SCR_POP;
+			if (SCRP > 1.0) SCRP = 1.0;
 		}
-		if (SCRANIM < 0.45)
-		{
-			var k:Float = SCRANIM / 0.45;
-			var n:Int = Std.int(SCROLDLEN * (1.0 - k));
-			if (n < 0) n = 0;
-			scrTxt.text = SCROLDTXT.substr(0, n);
-		}
-		else
-		{
-			var k2:Float = (SCRANIM - 0.45) / 0.55;
-			var n2:Int = Std.int(SCRFULL.length * k2);
-			if (n2 < 0) n2 = 0;
-			scrTxt.text = SCRFULL.substr(0, n2);
-		}
+		var t:Float = SCRP;
+		var s:Float = 1.0 + 0.10 * Math.sin(3.14159265 * t);
+		scrTxt.scale.set(s, s);
+		var a:Float = t / 0.55;
+		if (a > 1.0) a = 1.0;
+		scrTxt.alpha = (0.15 + 0.85 * a) * FL;
 	}
 
-	/** 当前状态的内容高：Button 展开 Free 384 / 非Free 340；Hitbox 252；折叠 190/144 */
+	/** 当前状态的内容高：Button 展开 Free 384 / 非Free 340；Hitbox 294（给动作按钮下方的 SCREEN 条留空间）；折叠 190/144 */
 	function targetH():Float
 	{
 		if (FOLDED) return CAT == 1 ? 190.0 : 144.0;
-		if (CAT == 0) return 252.0;
+		if (CAT == 0) return 294.0;
 		if (SEL == 2) return 384.0;
 		return 340.0;
 	}
@@ -411,7 +410,6 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (HHt != th)
 		{
 			HHs = HH; HHt = th; HHp = 0.0;
-			PSRC = PANELNAME;
 		}
 	}
 
@@ -492,8 +490,11 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			}
 			if (mx >= OX + 14 && mx <= OX + 48 && my >= OY + 178 - drop && my <= OY + 212 - drop) return "sizeM";
 			if (mx >= OX + 292 && mx <= OX + 326 && my >= OY + 178 - drop && my <= OY + 212 - drop) return "sizeP";
-			if (mx >= OX + 14 && mx <= OX + 326 && my >= OY + 282 - drop && my <= OY + 316 - drop) return "screen";
 		}
+		// SCREEN 条两类别都有：Button 在滑条与动作按钮之间（随 drop），Hitbox 固定在动作按钮下方
+		var scrHitY:Float = OY + 282.0 - drop;
+		if (CAT == 0) scrHitY = OY + 244.0;
+		if (mx >= OX + 14 && mx <= OX + 326 && my >= scrHitY && my <= scrHitY + 34) return "screen";
 		return "";
 	}
 
@@ -504,18 +505,11 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		SCRMODE = SCREEN_ORDER.indexOf(MobileData.screenMode);
 		if (SCRMODE < 0) SCRMODE = 0;
 		SCRFULL = "SCREEN: " + SCRNAMES[SCRMODE];
-		SCROLDTXT = SCRFULL;
-		SCROLDLEN = SCRFULL.length;
 
-		// 面板（2x 素材，scale 0.5；顶边固定，底部 clipRect 裁剪）
-		panelImg = new FlxSprite(panelX, panelY);
-		panelImg.loadGraphic(Paths.getPath('images/mobile/ui/panel_open.png'));
-		panelImg.antialiasing = true;
-		panelImg.cameras = [ui];
-		add(panelImg);
-		movers.push(panelImg);
-		PANELNAME = "open";
-		CLIP = new FlxRect(0, 0, 920.0, 1008.0);
+		// 面板三段：顶/底固定 92 高，中段按 HH 拉伸（顶边固定、底边连续移动）
+		panelTop = mkImg("panel_top", panelX, panelY, 460, 92.0);
+		panelMid = mkImg("panel_mid", panelX, panelY + 92.0, 460, HH - 64.0);
+		panelBot = mkImg("panel_bot", panelX, panelY + 92.0 + (HH - 64.0), 460, 92.0);
 
 		mkTxt("MOBILE CONTROLS", OX + 16, OY + 14, 240, 13, C_CYAN, FlxTextAlign.LEFT);
 		foldIcon = mkStrip(OX + 296, OY + 10, 5, 24);
@@ -568,12 +562,11 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		makeSlider(OX + 130, OY + 94, VIDLE, "fill", "IDLE ALPHA", idleHit);
 		makeSlider(OX + 130, OY + 122, VPRESS, "fillp", "PRESSED ALPHA", pressHit);
 
-		// SCREEN 条
-		var scb:FlxSprite = mkImg("bar", OX + 14, OY + 282, 312, 34);
-		btnRest.push(scb); btnRestBaseY.push(282.0);
+		// SCREEN 条（独立于类别组：Button 在滑条/动作按钮之间，Hitbox 在动作按钮下方）
+		scrBar = mkImg("bar", OX + 14, OY + 282, 312, 34);
 		scrTxt = mkTxt(SCRFULL, OX + 14, OY + 292, 312, 12, C_CYAN, FlxTextAlign.CENTER);
-		btnRest.push(scrTxt); btnRestBaseY.push(292.0);
-		regBtn("screen", scrTxt);
+		scrTxt.origin.set(156.0, 8.0);
+		scrTxt.scale.set(1.0, 1.0);
 
 		// STYLE 条（Hitbox 类别）
 		styleBg = mkImg("bar", OX + 14, OY + 156, 312, 34);
@@ -606,41 +599,23 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		add(selBorder);
 	}
 
-	/** 每帧布局（与预览脚本 layoutAll 一致）+ 面板素材/裁剪 */
+	/** 每帧布局（与预览脚本 layoutAll 一致） */
 	function layoutAll():Void
 	{
 		syncStateFromOptions();
 
-		var want:String = "open";
-		if (FOLDED) want = "fold";
-		else if (CAT == 0) want = "hitbox";
-		var needH:Float = (HH + 120.0) * 2.0;
-		var wh:Float = 1008.0;
-		if (want == "hitbox") wh = 744.0;
-		else if (want == "fold") wh = 620.0;
-		var useName:String = want;
-		if (needH > wh) useName = PSRC;
-		if (useName != PANELNAME)
-		{
-			panelImg.loadGraphic(Paths.getPath('images/mobile/ui/panel_' + useName + '.png'));
-			PANELNAME = useName;
-		}
-		panelImg.origin.set(0, 0);
-		panelImg.offset.set(0, 0);
-		panelImg.scale.set(0.5, 0.5);
-		panelImg.x = panelX;
-		panelImg.y = panelY;
-
-		var mh:Float = 1008.0;
-		if (PANELNAME == "hitbox") mh = 744.0;
-		else if (PANELNAME == "fold") mh = 620.0;
-		if (needH >= mh)
-			panelImg.clipRect = null;
-		else
-		{
-			CLIP.height = needH;
-			panelImg.clipRect = CLIP;
-		}
+		// 面板三段：顶/底固定，中段随 HH 拉伸（顶部固定、底边连续移动）
+		var midH:Float = HH - 64.0;
+		if (midH < 1.0) midH = 1.0;
+		panelTop.origin.set(0, 0); panelTop.offset.set(0, 0);
+		panelTop.scale.set(0.5, 0.5);
+		panelTop.x = panelX; panelTop.y = panelY;
+		panelMid.origin.set(0, 0); panelMid.offset.set(0, 0);
+		panelMid.scale.set(0.5, midH / 640.0);
+		panelMid.x = panelX; panelMid.y = panelY + 92.0;
+		panelBot.origin.set(0, 0); panelBot.offset.set(0, 0);
+		panelBot.scale.set(0.5, 0.5);
+		panelBot.x = panelX; panelBot.y = panelY + 92.0 + midH;
 
 		var actB:Float = FL * CATK;
 		var actH:Float = FL * (1.0 - CATK);
@@ -651,6 +626,13 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		setGroup(segGroup, CATK);
 
 		var drop:Float = 44.0 * (1.0 - DIR);
+		// SCREEN 条：Button 在滑条/动作按钮之间，Hitbox 在动作按钮下方；折叠时随 FL 淡出
+		var scrTop:Float = OY + 282.0 - drop;
+		if (CAT == 0) scrTop = OY + 244.0;
+		scrY = scrTop;
+		scrBar.y = scrTop;
+		scrBar.alpha = FL;
+		scrBar.visible = FL > 0.001;
 		for (i in 0...btnRest.length) btnRest[i].y = OY + btnRestBaseY[i] - drop;
 		for (i in 0...hitGroup.length) hitGroup[i].y = OY + hitBaseY[i];
 		for (i in 0...segGroup.length) segGroup[i].y = OY + 94 + segRelY[i];
@@ -746,9 +728,13 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		MobileData.screenMode = 0;
 		SCRMODE = 0;
 		SCRFULL = "SCREEN: WINDOW";
-		SCROLDTXT = SCRFULL;
-		SCROLDLEN = SCRFULL.length;
-		SCRANIM = 1.0;
+		SCRP = 1.0;
+		holdBtn = 0;
+		if (scrTxt != null)
+		{
+			scrTxt.text = SCRFULL;
+			scrTxt.scale.set(1.0, 1.0);
+		}
 		MobileData.save.data.buttons = null;
 		MobileData.save.flush();
 
@@ -856,7 +842,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var pressed:Bool = TouchUtil.pressed;
 		var justReleased:Bool = TouchUtil.justReleased;
 
-		// --- 推进 tween（0.2s 指数 ease-out；按压 0.12s；字符动画 0.3s）---
+		// --- 推进 tween（0.2s 指数 ease-out；按压 0.12s）---
 		var dz:Float = elapsed / 0.2;
 		if (FLp < 1.0)
 		{
@@ -897,14 +883,25 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 				pressId = "";
 			}
 		}
-		if (SCRANIM < 1.0)
+		// SIZE 长按连发（按下时已立即 ±5；按住 0.30s 后开始加速连发）
+		if (pressed && holdBtn > 0)
 		{
-			SCRANIM += elapsed / 0.3;
-			if (SCRANIM > 1.0) SCRANIM = 1.0;
+			holdT += elapsed;
+			if (holdT >= holdNext)
+			{
+				changeSize(holdBtn == 1 ? -1 : 1, true);
+				holdInt *= 0.82;
+				if (holdInt < 0.045) holdInt = 0.045;
+				holdNext = holdT + holdInt;
+			}
+		}
+		else if (!pressed)
+		{
+			holdBtn = 0;
 		}
 
 		layoutAll();
-		setScrText();
+		updateScr(elapsed);
 
 		// --- 按下开始 ---
 		if (pressed && !prevP)
@@ -932,6 +929,20 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 						psCs = psScale;
 						psCt = 0.85;
 						psCp = 0.0;
+						holdBtn = 0;
+						// SIZE：按下立即 ±5；记录长按起点（0.30s 后连发）
+						if (hid == "sizeM")
+						{
+							holdBtn = 1;
+							changeSize(-1);
+							holdT = 0.0; holdInt = 0.12; holdNext = 0.30;
+						}
+						else if (hid == "sizeP")
+						{
+							holdBtn = 2;
+							changeSize(1);
+							holdT = 0.0; holdInt = 0.12; holdNext = 0.30;
+						}
 					}
 				}
 			}
@@ -1028,29 +1039,19 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 				}
 			}
 
+			// SCREEN 条两类别共有（点击立即切换 + 缩放脉冲）
+			var scrClickY:Float = OY + 282.0 - drop;
+			if (CAT == 0) scrClickY = OY + 244.0;
+			if (FL > 0.5 && mx >= OX + 14 && mx <= OX + 326 && my >= scrClickY && my <= scrClickY + 34)
+			{
+				cycleScreenMode();
+				prevP = pressed;
+				updateButtonEditing();
+				return;
+			}
+
 			if (CAT == 1 && FL > 0.5)
 			{
-				if (mx >= OX + 14 && mx <= OX + 48 && my >= OY + 178 - drop && my <= OY + 212 - drop)
-				{
-					changeSize(-1);
-					prevP = pressed;
-					updateButtonEditing();
-					return;
-				}
-				if (mx >= OX + 292 && mx <= OX + 326 && my >= OY + 178 - drop && my <= OY + 212 - drop)
-				{
-					changeSize(1);
-					prevP = pressed;
-					updateButtonEditing();
-					return;
-				}
-				if (mx >= OX + 14 && mx <= OX + 326 && my >= OY + 282 - drop && my <= OY + 316 - drop)
-				{
-					cycleScreenMode();
-					prevP = pressed;
-					updateButtonEditing();
-					return;
-				}
 				if (DIR > 0.5)
 				{
 					for (i in 0...4)
@@ -1092,17 +1093,15 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			handleButtonEditing();
 	}
 
-	/** 触控点是否落在某个 UI 元素上 */
-	function overlapsUI(o:Dynamic):Bool
+	/** 触控点是否落在悬浮窗上（含上下阴影的三段完整高度；点面板不取消选中） */
+	function isOnPanel():Bool
 	{
-		if (o == null) return false;
+		if (!MODERN_UI || panelTop == null) return false;
 		var tp = TouchUtil.touch;
 		if (tp == null) return false;
 		var p = tp.getScreenPosition();
-		var op = o.getScreenPosition(null, ui);
-		var ok:Bool = p.x >= op.x && p.x <= op.x + o.width && p.y >= op.y && p.y <= op.y + o.height;
+		var ok:Bool = p.x >= panelX && p.x <= panelX + 460 && p.y >= panelY && p.y <= panelY + HH + 120.0;
 		p.put();
-		op.put();
 		return ok;
 	}
 
@@ -1229,7 +1228,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			else if (picked == null && TouchUtil.justPressed)
 			{
 				// 点空白处取消选中；点面板本身不取消
-				var onPanel:Bool = overlapsUI(panelImg);
+				var onPanel:Bool = isOnPanel();
 				if (!onPanel && sizedButton != null)
 				{
 					sizedButton = null;
@@ -1328,7 +1327,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		return base <= 0 ? 1 : btn.scale.x / base;
 	}
 
-	function changeSize(dir:Int):Void
+	function changeSize(dir:Int, silent:Bool = false):Void
 	{
 		var modeName:String = options[curOption];
 		var isPreset:Bool = (modeName == 'Pad-Left' || modeName == 'Pad-Right');
@@ -1351,7 +1350,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		}
 
 		refreshSizeLabel();
-		FlxG.sound.play(Paths.sound('menu/scroll'));
+		if (!silent) FlxG.sound.play(Paths.sound('menu/scroll'));
 	}
 
 	function applyButtonScale(b:TouchButton, s:Float):Void
@@ -1377,15 +1376,14 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	function cycleScreenMode():Void
 	{
 		if (scrTxt == null) return;
-		SCROLDTXT = SCRFULL;
-		SCROLDLEN = SCRFULL.length;
 		var idx:Int = SCREEN_ORDER.indexOf(MobileData.screenMode);
 		if (idx < 0) idx = 0;
 		idx = (idx + 1) % SCRNAMES.length;
 		MobileData.screenMode = SCREEN_ORDER[idx];
 		SCRMODE = idx;
 		SCRFULL = "SCREEN: " + SCRNAMES[idx];
-		SCRANIM = 0.0;
+		scrTxt.text = SCRFULL;
+		SCRP = 0.0;
 		FlxG.sound.play(Paths.sound('menu/scroll'));
 	}
 

@@ -521,3 +521,18 @@ cat /tmp/vs.js
 - 点 Hitbox 的 SCREEN 条：文本 → FULLSCREEN，无报错。
 - 点折叠：面板收到 Hitbox 折叠高度（144），SCREEN 条隐藏；再展开 → 点箭头切回 Button：SCREEN 条回到滑条与动作按钮之间，仍显示 FULLSCREEN。
 - 结论：交接文档 §9 的未验证项通过。预览脚本（仓库 = 设备 mod）无后续未提交改动。
+
+---
+
+## 19. 正式版 Haxe 同步（2026-12-17，待 CI 编译）
+
+文件 `source/mobile/funkin/backend/system/MobileControlSelectSubState.hx`；legacy（MODERN_UI=false）路径未改。
+
+- 面板：删除 panelImg/PANELNAME/PSRC/CLIP 与整图+clipRect；改为 panelTop/Mid/Bot 三张，layoutAll 中顶/底固定 92，中段 scale.y=(HH-64)/640。
+- SCREEN：删除 SCROLDTXT/SCROLDLEN/SCRANIM/setScrText；scrBar + 单 FlxText（origin 156,8）脱离 btnRest；位置按 CAT（Button `OY+282-drop` / Hitbox `OY+244`），alpha=FL、折叠隐藏；点击立即切文本，SCRP 0.16s 缩放脉冲 + alpha 0.15→1；hitBtn / 松开分支两类别都能命中（命中区同预览）。
+- HH：Hitbox 展开 294（原 252），其余不变（340 / Free 384 / 折叠 190、144）。
+- SIZE：删除“松开才 changeSize”的旧逻辑；改为按下立即 ±5，长按 0.30s 后连发（0.12s 起步 ×0.82，下限 0.045s）；changeSize 新增 silent 参数（连发不重复播声音，首按仍播放）；SIZE 文本 y 随 drop 由 btnRest 处理。
+- 选中取消判定：overlapsUI(panelImg) → isOnPanel() 几何判定（panelX..+460 / panelY..+HH+120）；legacy 返回 false，保持旧行为。
+- 其他：RESET 时 SCRP=1、文本恢复、holdBtn 清零；SCRANIM 相关字段全部移除。
+
+状态：代码已同步并本地提交；**未编译**（按约定不用本地 Haxe，等 GitHub Actions；push 需用户同意），未真机验证。手测清单见 §8.8。

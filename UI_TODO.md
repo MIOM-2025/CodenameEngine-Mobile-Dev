@@ -160,4 +160,6 @@
 - [x] hitBtn / 松开判定按类别区分 SCREEN 命中区（Button 282-drop..316-drop；Hitbox 244..278）
 - [x] 折叠时 SCREEN 条随 FL 淡出并隐藏
 - [x] 虚拟屏验证（1792×1008）：Hitbox 条显示 → 点击 FULLSCREEN → 折叠消失 → 展开 → 切回 Button 正常
-- [ ] 正式版 Haxe 同步（面板三段 / 四条缓动 / SCREEN 独立脉冲 / SIZE 长按连发）
+- [x] 正式版 Haxe 同步（面板三段 / 四条缓动 / SCREEN 独立脉冲 / SIZE 长按连发）——见 UI_DESIGN_DOC §19
+- [ ] CI 编译验证（push 触发 GitHub Actions；需用户同意 push）
+- [ ] 真机手测（初始 / SCREEN 三态 / 连点打断 / 长按 200% / Button↔Hitbox / 折叠 / 三段面板 / Hitbox SCREEN 可点）
