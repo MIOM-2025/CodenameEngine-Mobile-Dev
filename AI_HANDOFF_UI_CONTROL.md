@@ -23,6 +23,64 @@
 /storage/emulated/0/.CodenameEngine/mods/UI-Preview/data/states/uiPreview.hx
 /storage/emulated/0/.CodenameEngine/mods/UI-Preview/images/mobile/ui/
 
+### 1.1 源码地图（正式版与依赖）
+
+主改文件：
+- source/mobile/funkin/backend/system/MobileControlSelectSubState.hx（唯一要改的主文件）。
+  结构：MODERN_UI 静态开关（51 行；true=现代扁平 UI，false=legacy 旧彩色网格 UI，旧代码保留可回退）；buildModernUI()、updateModern(elapsed)、makeSlider/updSlider、layoutAll()、doReset()、cycleScreenMode/cycleHitboxStyle/switchCategory/selectPreset、handleButtonEditing()（约 1209 行，按钮本体拖拽/缩放/编辑，沿用）；legacy 组件 bg/leftArrow/rightArrow/itemText/reset 等勿删。
+  当前仍未同步今天的要求：panelImg/PANELNAME 整图+clipRect（旧面板方案）、SCRANIM/SCROLDTXT/SCROLDLEN 逐字符旧 SCREEN 动画、SIZE 无长按连发、HH Hitbox 还是 252、SCREEN 条仍在 G_BTNREST 内（Hitbox 不可用）。
+
+关联类（读代码时用）：
+- source/mobile/objects/MobileControls.hx —— 触控控件集合 FlxTypedSpriteGroup<MobileInputManager>，持有按钮/hitbox/触控状态。
+- source/mobile/objects/Hitbox.hx —— Hitbox 对象（IMobileControls，热区）。
+- source/mobile/objects/TouchPad.hx —— 方向 Pad（D-Pad，布局/方向）。
+- source/mobile/objects/TouchButton.hx —— 触控按钮对象（位置/图形/颜色/大小/透明度等按钮编辑目标的字段）。
+- source/mobile/objects/IMobileControls.hx、source/mobile/import.hx —— 接口与全局 import。
+- source/mobile/funkin/backend/system/input/MobileInputManager.hx、MobileInputID.hx —— 输入管理与输入 ID。
+- source/mobile/funkin/backend/system/MobileUIStyle.hx —— 圆角矩形等扁平风 BitmapData 生成工具（旧现代 UI 可能用）。
+- source/mobile/funkin/backend/system/MobileTouchOverlay.hx —— 触控覆盖层。
+- source/mobile/funkin/backend/utils/MobileData.hx —— 存档：save.data.mobileScreenMode / mobileControlsMode / buttons 等；screenMode 枚举 0=WINDOW 2=FULLSCREEN 1=16:9；mode 枚举 0=Pad-Right 1=Pad-Left 2=Pad-Custom 3=Hitbox（options = ['Pad-Right','Pad-Left','Pad-Custom','Hitbox']）；designToScreenX/Y、screenToDesignX/Y 坐标换算（保存用设计坐标）。
+- source/mobile/funkin/backend/utils/StorageUtil.hx、TouchUtil.hx、CodenameJNI.hx、CopyState.hx —— 存档/触控/平台工具。
+- source/funkin/backend/MusicBeatState.hx、MusicBeatSubstate.hx —— addMobileControls()/removeMobileControls()。
+- source/funkin/game/PlayState.hx:987 —— addMobileControls() 使用处。
+- source/funkin/options/OptionsMenu.hx:69、:137；source/funkin/options/categories/MobileOptions.hx:37 —— 打开本 SubState 的入口。
+
+移植映射（别踩）：
+- 预览 SEL 0=Pad Left / 1=Pad Right / 2=Free ↔ 正式版 options 顺序 ['Pad-Right','Pad-Left','Pad-Custom','Hitbox']（syncOption 在 391–394 行；SelectPreset/switchCategory 处）。
+- 正式版 SCREEN 显示顺序 [WINDOW, FULLSCREEN, 16:9] 对应 SCREEN_ORDER = [0,2,1] 映射到 MobileData.screenMode。
+- 坐标：预览用 1280×720 逻辑坐标（显示×1.4）；正式版用 MobileData.designToScreenX/Y 换算，保存时用 screenToDesignX/Y。
+
+### 1.2 素材（仓库 assets/images/mobile/ui/，共 51 个；设备 mod 53 个）
+
+- 当前使用：panel_top.png(920×184)、panel_mid.png(920×640)、panel_bot.png(920×184)、btn_strip.png（68×68 帧：0 plain、1 左箭头、2 右箭头、3 减、4 加、5 折叠、6 展开、7 上、8 下、9 左、10 右）、bar.png、seg_on.png、track.png、fill_l/fill_m/fill_r.png、fillp_l/fill_m/fill_r.png、fill.png、fillp.png。
+- 旧方案（保留不用）：panel_open.png、panel_hitbox.png、panel_fold.png、panel.png、body.png、titlebar.png、nine_*.png（九宫格）、btn_save/reset/exit.png、small_*.png、ic_*.png、sel.png。
+- 设备素材路径：/storage/emulated/0/.CodenameEngine/mods/UI-Preview/images/mobile/ui/（53 个，含 panel_top/mid/bot）。
+- 素材制作规范见根目录 MOBILE_UI_SPEC.md（2x 渲染、阴影裁剪余量、图标烘焙进按钮、sprite sheet 等）——加新图前必读。
+
+### 1.3 预览 mod 与运行配置（设备）
+
+- 预览脚本（改完仓库需 cp 到这里）：/storage/emulated/0/.CodenameEngine/mods/UI-Preview/data/states/uiPreview.hx
+- mod 配置：/storage/emulated/0/.CodenameEngine/mods/UI-Preview/data/config/modpack.ini → [StateRedirects] TitleState="uiPreview"（启动即进预览）
+- 自动加载：/storage/emulated/0/.CodenameEngine/mods/autoload.txt = UI-Preview（备份 autoload.txt.bak = VMU）
+- 字体：/storage/emulated/0/.CodenameEngine/mods/UI-Preview/fonts/uniform-ultra.ttf（仓库 assets/fonts/uniform-ultra.ttf）
+- 热刷新：脚本第 519 行 FlxG.resetState()，由左下角热区触发（mx < 80 && my > FlxG.height - 60）。UI_TODO 里写的“每 0.4s 轮询 mtime”已过时，当前脚本没有轮询，以本文件 §4 的热角点击为准。
+
+### 1.4 文档与 CI
+
+- AI_HANDOFF_UI_CONTROL.md（本文件，优先读）
+- UI_DESIGN_DOC.md（完整设计与迭代记录：§1–§17）
+- UI_TODO.md（历史待办/验证记录；部分已过时）
+- MOBILE_UI_SPEC.md（素材/渲染经验，做新素材或改 UI 前必读）
+- IMPLEMENTATION_PLAN.md（Haxe 实施清单；原目标来自 ui-preview/mode2.html，该 HTML 原型目录已不在仓库）
+- .github/workflows/android.yml（CI：Haxe 4.3.7；lime build android -ONLY_ARM64 -final -DCOMPILE_EXPERIMENTAL）
+- README.md / CHANGELOG.md / CONTRIBUTING.md（仓库级）
+
+### 1.5 临时工具（容器 /tmp）
+
+- /tmp/vs4.js（vScreen 帧抓取/滑动脚本，推荐）、/tmp/vs.js（旧，swipe 失败分支有 bug）
+- /tmp/mkpanel.py、/tmp/mkfold4.py（PIL 切/生成面板素材）
+- /tmp/haxe_arm、/tmp/neko（曾经本地编译的尝试，已放弃，勿依赖）
+
 ---
 
 ## 2. 用户偏好与硬约束（必须遵守）
