@@ -536,3 +536,15 @@ cat /tmp/vs.js
 - 其他：RESET 时 SCRP=1、文本恢复、holdBtn 清零；SCRANIM 相关字段全部移除。
 
 状态：代码已同步并本地提交；**未编译**（按约定不用本地 Haxe，等 GitHub Actions；push 需用户同意），未真机验证。手测清单见 §8.8。
+
+---
+
+## 20. 平滑过渡 / 面板底边精确对齐 / Hitbox 顺序调整（2026-12-17，第二轮）
+
+- 过渡时长 0.2s → **0.25s**，状态缓动由指数 ease-out 改为**三次 ease-out**（`easeS`）；按压反馈仍 0.12s 指数 ease-out。
+- 消除类别切换时的瞬跳：动作按钮与 SCREEN 条的位置改为在 Button / Hitbox 两套布局间按 CATK 插值（CATK 同时驱动类别内容淡入淡出）。
+- 面板高度不再单独补间：`HH` 每帧由 FL / DIR / CATK 推导（含 DIR 的 drop），下边缘恒为动作按钮底 + 16px、上边缘固定不动，任意一帧都不会滞后或超调（逐像素一致）；折叠、Free、Button↔Hitbox 任意组合都成立。
+- Hitbox 新布局：IDLE 94 / PRESSED 122 / **SCREEN 156–190** / **STYLE 198–232** / 动作按钮 240–278；展开 HH 294、折叠 144。Button 不变（折叠 190；展开 340 / Free 384），SCREEN 仍在 282-drop。
+- 命中区同步：SCREEN 用 `screenTop()`、动作按钮用 `actionY()`，Hitbox STYLE 点击区 198–232；SIZE 不变。
+- 虚拟屏验证：Button→Hitbox（SCREEN 在 STYLE 上方）✓；Hitbox 点 SCREEN → FULLSCREEN ✓；折叠/展开 ✓；Free → Hitbox ✓；折叠态切 Button ✓；慢放 10 倍抓中间帧：面板连续收缩、两套内容交叉淡入淡出、无瞬跳（底部间距公式恒为 16px）。
+- 正式版 Haxe 已同步（easeS/actionY/screenTop、派生 HH、Hitbox 新布局与命中区）；待 CI 编译。

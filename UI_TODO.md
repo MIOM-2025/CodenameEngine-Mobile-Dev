@@ -19,7 +19,7 @@
 - 类别只有两个：**Hitbox** / **Button**
 
 ### Hitbox 类别
-- 只有：IDLE ALPHA 滑条、PRESSED ALPHA 滑条、STYLE 条、SAVE/RESET/EXIT、SCREEN 条（位于动作按钮下方）
+- 只有：IDLE ALPHA 滑条、PRESSED ALPHA 滑条、SCREEN 条（在 STYLE 上方）、STYLE 条、SAVE/RESET/EXIT
 - 没有方向键、没有 SIZE
 
 ### Button 类别
@@ -163,3 +163,12 @@
 - [x] 正式版 Haxe 同步（面板三段 / 四条缓动 / SCREEN 独立脉冲 / SIZE 长按连发）——见 UI_DESIGN_DOC §19
 - [ ] CI 编译验证（push 触发 GitHub Actions；需用户同意 push）
 - [ ] 真机手测（初始 / SCREEN 三态 / 连点打断 / 长按 200% / Button↔Hitbox / 折叠 / 三段面板 / Hitbox SCREEN 可点）
+
+## 第八轮：平滑过渡 + 底边精确对齐 + Hitbox SCREEN 上移（2026-12-17）
+
+- [x] 状态过渡 0.25s 三次 ease-out（easeS）；动作按钮 / SCREEN 条按 CATK 插值，消除类别切换瞬跳
+- [x] HH 去掉独立补间，由 FL/DIR/CATK 推导（下边缘恒 = 按钮底 + 16px，逐像素对齐；上边缘固定）
+- [x] Hitbox：SCREEN 移到 STYLE 上方（156..190），STYLE 198..232，动作按钮 240..278
+- [x] 虚拟屏验证（Button/Hitbox/Free/折叠/切换）
+- [x] 正式版 Haxe 同步
+- [ ] CI 编译（push 需用户同意）

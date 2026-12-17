@@ -93,11 +93,12 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	var holdNext:Float = 0.0;
 	var holdInt:Float = 0.12;
 
-	// 状态 tween（当前/起点/目标/进度）：FL 折叠度，DIR 方向键度，CATK 类别内容度，HH 内容高
+	// 状态 tween（当前/起点/目标/进度）：FL 折叠度，DIR 方向键度，CATK 类别内容度
 	var FL:Float = 1.0; var FLs:Float = 1.0; var FLt:Float = 1.0; var FLp:Float = 1.0;
 	var DIR:Float = 0.0; var DIRs:Float = 0.0; var DIRt:Float = 0.0; var DIRp:Float = 1.0;
 	var CATK:Float = 1.0; var CATKs:Float = 1.0; var CATKt:Float = 1.0; var CATKp:Float = 1.0;
-	var HH:Float = 340.0; var HHs:Float = 340.0; var HHt:Float = 340.0; var HHp:Float = 1.0;
+	/** 面板内容高：每帧由 FL/DIR/CATK 推导（下边缘恒 = 动作按钮底 + 16px，不做独立补间，避免滞后/超调） */
+	var HH:Float = 340.0;
 
 	// 面板三段（顶/中/底；中段随 HH 纵向拉伸，不再用整图 + clipRect）
 	var panelTop:FlxSprite;
@@ -193,11 +194,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		{
 			syncStateFromOptions();
 			FOLDED = false;
-			HH = HHs = HHt = targetH();
 			FL = FLs = FLt = 1.0;
 			DIR = DIRs = DIRt = (CAT == 1 && SEL == 2) ? 1.0 : 0.0;
 			CATK = CATKs = CATKt = (CAT == 1) ? 1.0 : 0.0;
-			FLp = DIRp = CATKp = HHp = 1.0;
+			FLp = DIRp = CATKp = 1.0;
 			refreshSizeLabel();
 			layoutAll();
 		}
@@ -229,11 +229,35 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	}
 
 	// ---------------------------------------------------------------- 现代 UI（第 5 轮）
-	/** 指数 ease-out：先极快后极慢 */
+	/** 指数 ease-out：先极快后极慢（按压反馈用） */
 	function eo(t:Float):Float
 	{
 		if (t >= 1.0) return 1.0;
 		return 1.0 - Math.pow(2, -10.0 * t);
+	}
+
+	/** 面板状态过渡：0.25s 三次 ease-out（比指数曲线更平缓，避免开头过猛） */
+	function easeS(t:Float):Float
+	{
+		if (t >= 1.0) return 1.0;
+		if (t <= 0.0) return 0.0;
+		return 1.0 - Math.pow(1.0 - t, 3.0);
+	}
+
+	/** 动作按钮 y：Button / Hitbox 两套布局随 CATK 平滑过渡（与面板底边同步） */
+	function actionY():Float
+	{
+		var drop:Float = 44.0 * (1.0 - DIR);
+		var bY:Float = 136.0 + (194.0 - drop) * FL;
+		var hY:Float = 90.0 + 150.0 * FL;
+		return OY + hY + (bY - hY) * CATK;
+	}
+
+	/** SCREEN 条 y：Button 在滑条/动作按钮之间，Hitbox 在 STYLE 上方 */
+	function screenTop():Float
+	{
+		var drop:Float = 44.0 * (1.0 - DIR);
+		return OY + 156.0 + ((282.0 - drop) - 156.0) * CATK;
 	}
 
 	function mkStrip(x:Float, y:Float, frame:Int, size:Float):FlxSprite
@@ -378,15 +402,6 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		scrTxt.alpha = (0.15 + 0.85 * a) * FL;
 	}
 
-	/** 当前状态的内容高：Button 展开 Free 384 / 非Free 340；Hitbox 294（给动作按钮下方的 SCREEN 条留空间）；折叠 190/144 */
-	function targetH():Float
-	{
-		if (FOLDED) return CAT == 1 ? 190.0 : 144.0;
-		if (CAT == 0) return 294.0;
-		if (SEL == 2) return 384.0;
-		return 340.0;
-	}
-
 	/** 与 options[curOption] 同步 CAT/SEL */
 	function syncStateFromOptions():Void
 	{
@@ -406,11 +421,6 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var tc:Float = (CAT == 1) ? 1.0 : 0.0;
 		if (CATKt != tc) { CATKs = CATK; CATKt = tc; CATKp = 0.0; }
 
-		var th:Float = targetH();
-		if (HHt != th)
-		{
-			HHs = HH; HHt = th; HHp = 0.0;
-		}
 	}
 
 	/** 拖动面板：所有元素一起平移 */
@@ -446,10 +456,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (mx >= OX + 286 && mx <= OX + 328 && my >= OY + 46 && my <= OY + 88) return "catR";
 
 		var drop:Float = 44.0 * (1.0 - DIR);
-		var expY:Float = 330.0 - drop;
-		var foldY:Float = 136.0;
-		if (CAT == 0) { expY = 198.0; foldY = 90.0; }
-		var ay:Float = OY + foldY + (expY - foldY) * FL;
+		var ay:Float = actionY();
 		for (i in 0...3)
 		{
 			var bx:Float = OX + 18 + i * 104;
@@ -491,9 +498,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			if (mx >= OX + 14 && mx <= OX + 48 && my >= OY + 178 - drop && my <= OY + 212 - drop) return "sizeM";
 			if (mx >= OX + 292 && mx <= OX + 326 && my >= OY + 178 - drop && my <= OY + 212 - drop) return "sizeP";
 		}
-		// SCREEN 条两类别都有：Button 在滑条与动作按钮之间（随 drop），Hitbox 固定在动作按钮下方
-		var scrHitY:Float = OY + 282.0 - drop;
-		if (CAT == 0) scrHitY = OY + 244.0;
+		// SCREEN 条两类别都有：位置随类别平滑过渡（与 layoutAll 同一函数）
+		var scrHitY:Float = screenTop();
 		if (mx >= OX + 14 && mx <= OX + 326 && my >= scrHitY && my <= scrHitY + 34) return "screen";
 		return "";
 	}
@@ -569,10 +575,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		scrTxt.scale.set(1.0, 1.0);
 
 		// STYLE 条（Hitbox 类别）
-		styleBg = mkImg("bar", OX + 14, OY + 156, 312, 34);
-		hitGroup.push(styleBg); hitBaseY.push(156.0);
-		styleTxt = mkTxt("STYLE: WHITE", OX + 14, OY + 166, 312, 12, C_CYAN, FlxTextAlign.CENTER);
-		hitGroup.push(styleTxt); hitBaseY.push(166.0);
+		styleBg = mkImg("bar", OX + 14, OY + 198, 312, 34);
+		hitGroup.push(styleBg); hitBaseY.push(198.0);
+		styleTxt = mkTxt("STYLE: WHITE", OX + 14, OY + 208, 312, 12, C_CYAN, FlxTextAlign.CENTER);
+		hitGroup.push(styleTxt); hitBaseY.push(208.0);
 
 		// 动作按钮
 		var an:Array<String> = ["SAVE", "RESET", "EXIT"];
@@ -604,7 +610,13 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 	{
 		syncStateFromOptions();
 
-		// 面板三段：顶/底固定，中段随 HH 拉伸（顶部固定、底边连续移动）
+		// 下边缘 = 动作按钮底 + 16px：HH 由当前动画值直接推导（不单独补间，逐像素对齐、不滞后）
+		var adj:Float = 44.0 * (1.0 - DIR);
+		var bY:Float = 136.0 + (194.0 - adj) * FL;
+		var hY:Float = 90.0 + 150.0 * FL;
+		HH = (hY + 54.0) + ((bY + 54.0) - (hY + 54.0)) * CATK;
+
+		// 面板三段：顶/底固定，中段随 HH 拉伸（上边缘固定、下边缘与内容同步）
 		var midH:Float = HH - 64.0;
 		if (midH < 1.0) midH = 1.0;
 		panelTop.origin.set(0, 0); panelTop.offset.set(0, 0);
@@ -626,9 +638,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		setGroup(segGroup, CATK);
 
 		var drop:Float = 44.0 * (1.0 - DIR);
-		// SCREEN 条：Button 在滑条/动作按钮之间，Hitbox 在动作按钮下方；折叠时随 FL 淡出
-		var scrTop:Float = OY + 282.0 - drop;
-		if (CAT == 0) scrTop = OY + 244.0;
+		// SCREEN 条：Button 在滑条/动作按钮之间，Hitbox 在 STYLE 上方；位置随类别平滑过渡，折叠时淡出
+		var scrTop:Float = screenTop();
 		scrY = scrTop;
 		scrBar.y = scrTop;
 		scrBar.alpha = FL;
@@ -642,13 +653,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		segOn.x = OX + 14 + SEL * segW;
 		for (i in 0...3) segTxts[i].color = (i == SEL) ? C_CYAN : 0xFF8CA3BA;
 
-		var expY:Float = 330.0 - drop;
-		var foldY:Float = 136.0;
-		if (CAT == 0) { expY = 198.0; foldY = 90.0; }
-
 		foldIcon.animation.frameIndex = (FL < 0.5) ? 6 : 5;
 
-		var actY:Float = OY + foldY + (expY - foldY) * FL;
+		// 动作按钮：Button / Hitbox 两套位置随 CATK 平滑过渡
+		var actY:Float = actionY();
 		for (i in 0...3)
 		{
 			var aim:FlxSprite = actImg[i];
@@ -842,31 +850,25 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		var pressed:Bool = TouchUtil.pressed;
 		var justReleased:Bool = TouchUtil.justReleased;
 
-		// --- 推进 tween（0.2s 指数 ease-out；按压 0.12s）---
-		var dz:Float = elapsed / 0.2;
+		// --- 推进 tween（0.25s 三次 ease-out；按压 0.12s 指数 ease-out）---
+		var dz:Float = elapsed / 0.25;
 		if (FLp < 1.0)
 		{
 			FLp += dz;
 			if (FLp >= 1.0) { FLp = 1.0; FL = FLt; }
-			else FL = FLs + (FLt - FLs) * eo(FLp);
+			else FL = FLs + (FLt - FLs) * easeS(FLp);
 		}
 		if (DIRp < 1.0)
 		{
 			DIRp += dz;
 			if (DIRp >= 1.0) { DIRp = 1.0; DIR = DIRt; }
-			else DIR = DIRs + (DIRt - DIRs) * eo(DIRp);
+			else DIR = DIRs + (DIRt - DIRs) * easeS(DIRp);
 		}
 		if (CATKp < 1.0)
 		{
 			CATKp += dz;
 			if (CATKp >= 1.0) { CATKp = 1.0; CATK = CATKt; }
-			else CATK = CATKs + (CATKt - CATKs) * eo(CATKp);
-		}
-		if (HHp < 1.0)
-		{
-			HHp += dz;
-			if (HHp >= 1.0) { HHp = 1.0; HH = HHt; }
-			else HH = HHs + (HHt - HHs) * eo(HHp);
+			else CATK = CATKs + (CATKt - CATKs) * easeS(CATKp);
 		}
 		if (psCp < 1.0)
 		{
@@ -1008,11 +1010,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 				return;
 			}
 
-			var drop:Float = 44.0 * (1.0 - DIR);
-			var fldY:Float = 136.0;
-			var expYb:Float = 330.0 - drop;
-			if (CAT == 0) { fldY = 90.0; expYb = 198.0; }
-			var ay:Float = OY + fldY + (expYb - fldY) * FL;
+			var ay:Float = actionY();
 			for (i in 0...3)
 			{
 				var bx:Float = OX + 18 + i * 104;
@@ -1039,9 +1037,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 				}
 			}
 
-			// SCREEN 条两类别共有（点击立即切换 + 缩放脉冲）
-			var scrClickY:Float = OY + 282.0 - drop;
-			if (CAT == 0) scrClickY = OY + 244.0;
+			// SCREEN 条两类别共有（点击立即切换 + 缩放脉冲；位置与 layoutAll 同一函数）
+			var scrClickY:Float = screenTop();
 			if (FL > 0.5 && mx >= OX + 14 && mx <= OX + 326 && my >= scrClickY && my <= scrClickY + 34)
 			{
 				cycleScreenMode();
@@ -1072,7 +1069,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 			}
 
 			if (CAT == 0 && FL * (1.0 - CATK) > 0.5
-				&& mx >= OX + 14 && mx <= OX + 326 && my >= OY + 156 && my <= OY + 190)
+				&& mx >= OX + 14 && mx <= OX + 326 && my >= OY + 198 && my <= OY + 232)
 			{
 				cycleHitboxStyle();
 				prevP = pressed;

@@ -19,7 +19,7 @@ var HOLD_INT = 0.12;
 var FL = 1.0; var FLs = 1.0; var FLt = 1.0; var FLp = 1.0;
 var DIR = 0.0; var DIRs = 0.0; var DIRt = 0.0; var DIRp = 1.0;
 var CATK = 1.0; var CATKs = 1.0; var CATKt = 1.0; var CATKp = 1.0;
-var HH = 340.0; var HHs = 340.0; var HHt = 340.0; var HHp = 1.0;
+var HH = 340.0;
 
 var PANEL_TOP = null; var PANEL_MID = null; var PANEL_BOT = null;
 var FOLD_I = null;
@@ -54,6 +54,24 @@ var PSCALE = 1.0; var PSCS = 1.0; var PSCT = 1.0; var PSCP = 1.0;
 function eo(t) {
     if (t >= 1.0) return 1.0;
     return 1.0 - Math.pow(2, -10.0 * t);
+}
+// 面板状态过渡：0.25s 三次 ease-out（比指数曲线更平缓，避免开头过猛）
+function easeS(t) {
+    if (t >= 1.0) return 1.0;
+    if (t <= 0.0) return 0.0;
+    return 1.0 - Math.pow(1.0 - t, 3.0);
+}
+// 动作按钮 y：Button / Hitbox 两套布局随 CATK 平滑过渡，与面板底边同步
+function actionY() {
+    var drop = 44.0 * (1.0 - DIR);
+    var bY = 136.0 + (194.0 - drop) * FL;
+    var hY = 90.0 + 150.0 * FL;
+    return OY + hY + (bY - hY) * CATK;
+}
+// SCREEN 条 y：Button 在滑条/动作按钮之间，Hitbox 在 STYLE 上方
+function screenTop() {
+    var drop = 44.0 * (1.0 - DIR);
+    return OY + 156.0 + ((282.0 - drop) - 156.0) * CATK;
 }
 function strip(x, y, frame, size) {
     var s = new FlxSprite(x, y);
@@ -172,7 +190,13 @@ function updateScr(dt) {
     SCR_TXT.alpha = (0.15 + 0.85 * a) * FL;
 }
 function layoutAll() {
-    // 面板三段九宫格：顶/底固定，中段随内容高 HH 拉伸（顶部固定、底边连续移动）
+    // 面板高由当前动画值直接推导：下边缘永远 = 动作按钮底 + 16px（不单独补间，绝不滞后/超调）
+    var drop = 44.0 * (1.0 - DIR);
+    var bY = 136.0 + (194.0 - drop) * FL;
+    var hY = 90.0 + 150.0 * FL;
+    HH = (hY + 54.0) + ((bY + 54.0) - (hY + 54.0)) * CATK;
+
+    // 面板三段九宫格：顶/底固定，中段随 HH 拉伸（上边缘固定、逐像素连续）
     var midH = HH - 64.0;
     if (midH < 1.0) midH = 1.0;
     PANEL_TOP.origin.set(0, 0); PANEL_TOP.offset.set(0, 0);
@@ -193,10 +217,8 @@ function layoutAll() {
     setGroup(G_HIT, actH);
     setGroup(SEG_GROUP, CATK);
 
-    var drop = 44.0 * (1.0 - DIR);
-    // SCREEN 条：Button 类在滑条/动作按钮之间，Hitbox 类在动作按钮下方；折叠时淡出
-    var scrTop = OY + 282.0 - drop;
-    if (CAT == 0) scrTop = OY + 244.0;
+    // SCREEN 条：Button 在滑条/动作按钮之间，Hitbox 在 STYLE 上方；位置随类别平滑过渡，折叠时淡出
+    var scrTop = screenTop();
     SCR_Y = scrTop;
     SCR_BAR.y = scrTop;
     SCR_BAR.alpha = FL;
@@ -207,13 +229,10 @@ function layoutAll() {
 
     CAT_TXT.text = (CAT == 1) ? "Button" : "Hitbox";
 
-    var expY = 330.0 - drop;
-    var foldY = 136.0;
-    if (CAT == 0) { expY = 198.0; foldY = 90.0; }
-
     FOLD_I.animation.frameIndex = (FL < 0.5) ? 6 : 5;
 
-    var actY = OY + foldY + (expY - foldY) * FL;
+    // 动作按钮：Button / Hitbox 两套位置随 CATK 平滑过渡
+    var actY = actionY();
     for (i in 0...3) {
         var aim = ACT_IMG[i];
         var atx = ACT_TXT[i];
@@ -234,13 +253,6 @@ function syncAnim() {
     if (DIRt != td) { DIRs = DIR; DIRt = td; DIRp = 0.0; }
     var tc = (CAT == 1) ? 1.0 : 0.0;
     if (CATKt != tc) { CATKs = CATK; CATKt = tc; CATKp = 0.0; }
-    var th = 340.0;
-    if (FOLDED) { if (CAT == 1) th = 190.0; else th = 144.0; }
-    else if (CAT == 0) th = 294.0;
-    else if (SEL == 2) th = 384.0;
-    if (HHt != th) {
-        HHs = HH; HHt = th; HHp = 0.0;
-    }
 }
 function shiftAll(dx, dy) {
     for (i in 0...MOVERS.length) {
@@ -265,10 +277,7 @@ function hitBtn(mx, my) {
     if (mx >= OX + 8 && mx <= OX + 50 && my >= OY + 46 && my <= OY + 88) return "catL";
     if (mx >= OX + 286 && mx <= OX + 328 && my >= OY + 46 && my <= OY + 88) return "catR";
     var drop = 44.0 * (1.0 - DIR);
-    var expY = 330.0 - drop;
-    var foldY = 136.0;
-    if (CAT == 0) { expY = 198.0; foldY = 90.0; }
-    var ay = OY + foldY + (expY - foldY) * FL;
+    var ay = actionY();
     for (i in 0...3) {
         var bx = OX + 18 + i * 104;
         if (mx >= bx && mx <= bx + 96 && my >= ay && my <= ay + 38) {
@@ -301,8 +310,7 @@ function hitBtn(mx, my) {
         if (mx >= OX + 14 && mx <= OX + 48 && my >= OY + 178 - drop && my <= OY + 212 - drop) return "sizeM";
         if (mx >= OX + 292 && mx <= OX + 326 && my >= OY + 178 - drop && my <= OY + 212 - drop) return "sizeP";
     }
-    var scrY = OY + 282.0 - drop;
-    if (CAT == 0) scrY = OY + 244.0;
+    var scrY = screenTop();
     if (mx >= OX + 14 && mx <= OX + 326 && my >= scrY && my <= scrY + 34) return "screen";
     return "";
 }
@@ -391,10 +399,10 @@ function create() {
     SCR_TXT.origin.set(156.0, 8.0);
     SCR_TXT.scale.set(1.0, 1.0);
 
-    var stb = img("bar", OX + 14, OY + 156, 312, 34);
-    G_HIT.push(stb); G_HIT_BASE.push(156.0);
-    var stt = txt("STYLE: WHITE", OX + 14, OY + 166, 312, 12, 0xFF22D3EE, "center");
-    G_HIT.push(stt); G_HIT_BASE.push(166.0);
+    var stb = img("bar", OX + 14, OY + 198, 312, 34);
+    G_HIT.push(stb); G_HIT_BASE.push(198.0);
+    var stt = txt("STYLE: WHITE", OX + 14, OY + 208, 312, 12, 0xFF22D3EE, "center");
+    G_HIT.push(stt); G_HIT_BASE.push(208.0);
 
     var an = ["SAVE", "RESET", "EXIT"];
     var ai = ["btn_save", "btn_reset", "btn_exit"];
@@ -417,26 +425,21 @@ function update(elapsed) {
     var my = FlxG.mouse.y;
     var pressed = FlxG.mouse.pressed;
 
-    var dz = elapsed / 0.2;
+    var dz = elapsed / 0.25;
     if (FLp < 1.0) {
         FLp += dz;
         if (FLp >= 1.0) { FLp = 1.0; FL = FLt; }
-        else FL = FLs + (FLt - FLs) * eo(FLp);
+        else FL = FLs + (FLt - FLs) * easeS(FLp);
     }
     if (DIRp < 1.0) {
         DIRp += dz;
         if (DIRp >= 1.0) { DIRp = 1.0; DIR = DIRt; }
-        else DIR = DIRs + (DIRt - DIRs) * eo(DIRp);
+        else DIR = DIRs + (DIRt - DIRs) * easeS(DIRp);
     }
     if (CATKp < 1.0) {
         CATKp += dz;
         if (CATKp >= 1.0) { CATKp = 1.0; CATK = CATKt; }
-        else CATK = CATKs + (CATKt - CATKs) * eo(CATKp);
-    }
-    if (HHp < 1.0) {
-        HHp += dz;
-        if (HHp >= 1.0) { HHp = 1.0; HH = HHt; }
-        else HH = HHs + (HHt - HHs) * eo(HHp);
+        else CATK = CATKs + (CATKt - CATKs) * easeS(CATKp);
     }
     if (PSCP < 1.0) {
         PSCP += elapsed / 0.12;
@@ -535,11 +538,7 @@ function update(elapsed) {
             return;
         }
 
-        var drop = 44.0 * (1.0 - DIR);
-        var fldY = 136.0;
-        var expYb = 330.0 - drop;
-        if (CAT == 0) { fldY = 90.0; expYb = 198.0; }
-        var ay = OY + fldY + (expYb - fldY) * FL;
+        var ay = actionY();
         for (i in 0...3) {
             var bx = OX + 18 + i * 104;
             if (mx >= bx && mx <= bx + 96 && my >= ay && my <= ay + 38) {
@@ -562,8 +561,7 @@ function update(elapsed) {
                 }
             }
         }
-        var scrY = OY + 282.0 - drop;
-        if (CAT == 0) scrY = OY + 244.0;
+        var scrY = screenTop();
         if (FL > 0.5 && mx >= OX + 14 && mx <= OX + 326 && my >= scrY && my <= scrY + 34) {
             SCRMODE = SCRMODE + 1;
             if (SCRMODE >= 3) SCRMODE = 0;

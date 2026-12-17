@@ -1,6 +1,6 @@
 # AI 交接文档：Codename Engine 移动端「控制选择 UI」改造与移植
 
-> 更新时间：2026-12-17（接手后）。当前进度：**预览脚本最终版已在虚拟屏验证通过（含 Hitbox 类别共用 SCREEN 条、展开高 294）并提交（workspace 5f00291 / sdcard 仓库 930a32c）。正式版 Haxe 已按预览同步（面板三段 / SCREEN 独立脉冲 / SIZE 长按连发），待 CI 编译与真机手测；工作区本地提交待用户同意后 push。**
+> 更新时间：2026-12-17（第二轮）。当前进度：**预览改为 0.25s 三次 ease-out，动作按钮/SCREEN 条随 CATK 平滑过渡；面板上边缘固定、下边缘由内容实时推导（恒 = 按钮底 + 16px，无独立 HH 补间）；Hitbox 的 SCREEN 条移到 STYLE 上方（156..190）。虚拟屏验证通过并提交。正式版 Haxe 已同步，待 CI 编译。**
 > 用户要求的所有“动画设计”以预览脚本为准，正式版按 1:1 移植。
 
 ---
@@ -158,8 +158,9 @@
 - 方向键（仅 Button 且 Free，DIR>0.5）：x=OX+90+i*42，y=OY+136..170。
 - SIZE 按钮：左 OX+14..48、右 OX+292..326，y=OY+178..212 - drop（非 Free 显示中心：右 1091,447）。SIZE 文本 x=OX+48 w=244 y=OY+184 - drop，14 号。
 - 滑条：x OX+130..250，高 8；Button：IDLE y=OY+220-drop、PRESSED y=OY+248-drop；Hitbox：IDLE y=OY+94、PRESSED y=OY+122。
-- SCREEN 条：bar x OX+14..326，高 34，文本 +10；Button：y=OY+282-drop..316-drop（非 Free 显示中心 896,592）；Hitbox：y=OY+244..278（显示中心 896,601）；Free 时 Button 不 drop。文本 12 号青色居中。
-- 动作按钮（SAVE/RESET/EXIT）：x=OX+18+i*104，宽 96，高 38；actY = OY + foldY + (expY - foldY)*FL；Button：foldY=136、expY=330-drop；Hitbox：foldY=90、expY=198；文本 y=actY+11。
+- SCREEN 条：bar x OX+14..326，高 34，文本 +10；Button：y=OY+282-drop..316-drop（非 Free 显示中心 896,592）；Hitbox：y=OY+156..190（STYLE 上方，显示中心 896,477）；位置随 CATK 在两套布局间插值。文本 12 号青色居中。
+- STYLE 条（仅 Hitbox）：y=OY+198..232（文本 208），命中区同；在 SCREEN 与动作按钮之间。
+- 动作按钮（SAVE/RESET/EXIT）：x=OX+18+i*104，宽 96，高 38；actY 由 actionY() 按 CATK 在 Button（foldY=136、expY=330-drop）与 Hitbox（foldY=90、expY=240）之间插值；文本 y=actY+11。
 - 热角：显示 (60,960)→(62,960) 150ms。
 
 ---
@@ -172,8 +173,8 @@
 - 已用截图验证过 Button 展开/Free/Hitbox 展开/折叠。
 
 ### 6.2 动画通道（预览脚本 update）
-- 四个缓动：FL（展开/折叠目标 0/1）、DIR（方向键下落目标 0/1：CAT==1 && !FOLDED && SEL==2）、CATK（Button=1 / Hitbox=0）、HH（目标见上）。
-- 时长 0.2s，ease-out：eo(t)=1-2^(-10t)，每帧 p+=elapsed/0.2，值 = s+(t-s)*eo(p)。
+- 三个缓动：FL（展开/折叠目标 0/1）、DIR（方向键下落目标 0/1：CAT==1 && !FOLDED && SEL==2）、CATK（Button=1 / Hitbox=0）；HH 不再单独缓动，每帧由 FL/DIR/CATK 推导（下边缘恒 = 按钮底 + 16px）。
+- 时长 0.25s，三次 ease-out：easeS(t)=1-(1-t)^3，每帧 p+=elapsed/0.25，值 = s+(t-s)*easeS(p)；按压反馈仍 0.12s 指数 ease-out。
 - 压缩放反馈：PRESSID + PSCALE（0.12s，0.85 ↔ 1.0）；用 regBtn 登记（SIZE/箭头/分段/动作按钮等）。
 - 折叠时 SCREEN 条与相关元素 alpha 淡出（FL 控制）。
 
@@ -183,8 +184,8 @@
   - 缩放脉冲 0.16s：scale = 1 + 0.10*sin(π*t)（t=SCRP 0..1，每帧 += dt/0.16）；
   - 快速透明度：alpha = (0.15 + 0.85*min(1, t/0.55)) * FL（约 0.09s 回到 1）。
 - SCR_TXT 单个 FlxText：x=OX+14，w=312，y=SCR_Y+10，字号 12 色 0xFF22D3EE，居中；origin=(156,8)（围绕条中心缩放）。
-- SCREEN 条（bar + 文本）已从 G_BTNREST 移出：layoutAll 中按 CAT 设 scrTop（Button：OY+282-drop；Hitbox：OY+244），alpha=FL、visible=FL>0.001；hitBtn 与 release 分支的命中区也按 CAT 区分（Hitbox 用 244..278）。
-- Hitbox 展开 HH=294（原 252），提供 SCREEN 条空间；Button 原位置不变。
+- SCREEN 条（bar + 文本）已从 G_BTNREST 移出：位置由 screenTop() 在 Button（OY+282-drop）与 Hitbox（OY+156..190，STYLE 上方）间按 CATK 插值，alpha=FL、visible=FL>0.001；hitBtn 与 release 分支都用 screenTop() 命中。
+- Hitbox 展开 HH=294；新布局 IDLE 94 / PRESSED 122 / SCREEN 156–190 / STYLE 198–232 / 动作按钮 240–278；Button 不变。
 - 折叠时 SCREEN 条与文本淡出（不显示）。
 
 ### 6.4 SIZE（当前最终版，§16.2）
@@ -222,7 +223,7 @@
 
 1. 面板三段拉伸（panel_top/mid/bot，中段 scale.y=midH/640；删整图+clipRect 方案）。
 2. 四条缓动通道 FL/DIR/CATK/HH（0.2s eo）与 HH 目标（Button340/Free384/Hitbox294/折叠190、144）。
-3. SCREEN 条：单 FlxText + bar，从类别组独立（alpha=FL）；点击立即切换（SCRMODE 循环）；0.16s 缩放脉冲 + alpha 0.15→1；origin 居中；命中区 Button 282-drop..316-drop、Hitbox 244..278；Hitbox 展开 HH=294；折叠隐藏。
+3. SCREEN 条：单 FlxText + bar，从类别组独立（alpha=FL）；点击立即切换（SCRMODE 循环）；0.16s 缩放脉冲 + alpha 0.15→1；origin 居中；命中区用 screenTop()（Button 282-drop..316-drop、Hitbox 156..190）；Hitbox 展开 HH=294；折叠隐藏。
 4. SIZE：删除滚动/揭示动画；按下立即 ±5，长按 0.30s 后连发，间隔 0.12s×0.82 最低 0.045s，clamp 50..200；SIZE 文本 y 随 drop。
 5. 滑条 makeSlider/updSlider 与按压反馈沿用；移除旧 SCREEN 逐字符/旧动画残留字段（SCRANIM/SIZP/SIZEFROM/SCR_OLD/SCR_DOT/SCR_CLIP/SIZE_DOT/SIZE_CLIP 等），保证打断安全。
 6. 旧 UI（MODERN_UI=false 的 legacy 路径）保留不动。
@@ -237,7 +238,7 @@
 - SCREEN 旧版各方案均验证过终态；最终版：初始 WINDOW；点击→FULLSCREEN；0.08s 连点两次→WINDOW 完整居中；无报错。
 - SIZE：短按 ±5；长按 1s → 170%，1.2s+ → 200% 上限；连发加速生效。
 - 面板拖动、类别切换、折叠切换（早期轮次验证过）。
-- **已通过（2026-12-17，虚拟屏 1792×1008 / displayId 3）**：Hitbox 类别下 SCREEN 条——切 Hitbox 后条出现在动作按钮下方（OY+244..278）；点击 → FULLSCREEN；折叠 → 条隐藏（HH=144）；展开 → 切回 Button → 条回到滑条与动作按钮之间（仍显示 FULLSCREEN）。记录见 UI_DESIGN_DOC §18。
+- **已通过（2026-12-17，虚拟屏 1792×1008 / displayId 3）**：Hitbox 类别 SCREEN 条——最终版在 STYLE 上方（OY+156..190）；点击 → FULLSCREEN；折叠 → 条隐藏（HH=144）；Button 显示在滑条与动作按钮之间。记录见 UI_DESIGN_DOC §18/§20。
 
 ---
 
