@@ -71,6 +71,20 @@ jobs:
             echo "::error::build.log not found"
           fi
 
+      - name: Publish build log on failure
+        if: failure()
+        shell: bash
+        run: |
+          set -e
+          [ -f build.log ] || echo "build.log not found" > build.log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B ci-build-log
+          cp build.log build-error.log
+          git add -f build-error.log
+          git commit -m "CI build log for ${GITHUB_SHA}" || true
+          git push --force origin ci-build-log
+
       - name: Uploading artifact (entire build)
         uses: actions/upload-artifact@v4
         with:
