@@ -49,8 +49,27 @@ jobs:
           haxelib run lime config ANDROID_SETUP true
 
       - name: Building the game
+        shell: bash
         run: |
-          haxelib run lime build android -ONLY_ARM64 -final -DCOMPILE_EXPERIMENTAL
+          set -o pipefail
+          haxelib run lime build android -ONLY_ARM64 -final -DCOMPILE_EXPERIMENTAL 2>&1 | tee build.log
+
+      - name: Show build errors
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f build.log ]; then
+            tail -120 build.log > build-tail.log
+            echo '--- last 120 lines of build.log ---'
+            cat build-tail.log
+            while IFS= read -r line; do
+              line="${line//$'\r'/}"
+              [ -z "$line" ] && continue
+              echo "::error::${line:0:1500}"
+            done < build-tail.log
+          else
+            echo "::error::build.log not found"
+          fi
 
       - name: Uploading artifact (entire build)
         uses: actions/upload-artifact@v4
