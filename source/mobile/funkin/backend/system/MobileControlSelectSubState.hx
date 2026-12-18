@@ -57,6 +57,8 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 
 	// ===== 原有 components（legacy 保留）=====
 	var bg:FlxBackdrop;
+	/** 现代 UI 的纯黑背景（原移植稿漏声明；CI 报 Unknown identifier : bgTint） */
+	var bgTint:FlxSprite;
 	var leftArrow:FlxSprite;
 	var rightArrow:FlxSprite;
 	var itemText:FlxText;

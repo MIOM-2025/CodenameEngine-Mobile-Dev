@@ -1,6 +1,6 @@
 # AI 交接文档：Codename Engine 移动端「控制选择 UI」改造与移植
 
-> 更新时间：2026-12-17（第二轮）。当前进度：**预览改为 0.25s 三次 ease-out，动作按钮/SCREEN 条随 CATK 平滑过渡；面板上边缘固定、下边缘由内容实时推导（恒 = 按钮底 + 16px，无独立 HH 补间）；Hitbox 的 SCREEN 条移到 STYLE 上方（156..190）。虚拟屏验证通过并提交。正式版 Haxe 已同步，待 CI 编译（push 需用户同意）。**
+> 更新时间：2026-12-17（第二轮）。当前进度：**预览改为 0.25s 三次 ease-out，动作按钮/SCREEN 条随 CATK 平滑过渡；面板上边缘固定、下边缘由内容实时推导（恒 = 按钮底 + 16px，无独立 HH 补间）；Hitbox 的 SCREEN 条移到 STYLE 上方（156..190）。虚拟屏验证通过并提交。正式版 Haxe 已同步，已 push 触发 CI（run 50268837289，编译中）。**
 > 用户要求的所有“动画设计”以预览脚本为准，正式版按 1:1 移植。
 
 ---
@@ -252,6 +252,7 @@
 - 5f00291（sdcard 仓库 930a32c）Hitbox 类别共用 SCREEN 条（uiPreview.hx 中 SCR_BAR/SCR_Y/SCR_TXT 独立、HH 294、hitBtn/release 命中区按 CAT 区分）+ §18 文档；虚拟屏验证通过。
 - c9baae2（sdcard 仓库 01a8e8e）正式版 Haxe 按预览同步（见 UI_DESIGN_DOC §19），待 CI 编译。
 - 975b7c5（sdcard 仓库 f3f41be）第二轮：0.25s 三次缓动、面板底边推导（精确 16px）、CATK 过渡、Hitbox SCREEN 移到 STYLE 上方（见 §20）；虚拟屏验证通过。
+- 已 push 到 origin/mobile-overhaul（29d48ac，含此前 15 个本地提交）；GitHub Actions run 50268837289：https://github.com/MIOM-2025/CodenameEngine-Mobile-Dev/actions/runs/50268837289 （2026-12-18，编译验证中）。
 
 ---
 
